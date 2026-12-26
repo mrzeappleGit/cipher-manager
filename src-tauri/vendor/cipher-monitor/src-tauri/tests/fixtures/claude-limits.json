@@ -1,0 +1,53 @@
+{
+    "five_hour":  {
+                      "utilization":  20.0,
+                      "resets_at":  "2026-03-04T17:00:00.000000+00:00",
+                      "limit_dollars":  null,
+                      "used_dollars":  null,
+                      "remaining_dollars":  null,
+                      "locked_reason":  null
+                  },
+    "seven_day":  {
+                      "utilization":  40.0,
+                      "resets_at":  "2026-03-08T20:00:00.000000+00:00",
+                      "limit_dollars":  null,
+                      "used_dollars":  null,
+                      "remaining_dollars":  null,
+                      "locked_reason":  null
+                  },
+    "limits":  [
+                   {
+                       "kind":  "session",
+                       "group":  "session",
+                       "percent":  20,
+                       "severity":  "normal",
+                       "resets_at":  "2026-03-04T17:00:00.000000+00:00",
+                       "scope":  null,
+                       "is_active":  false
+                   },
+                   {
+                       "kind":  "weekly_all",
+                       "group":  "weekly",
+                       "percent":  40,
+                       "severity":  "normal",
+                       "resets_at":  "2026-03-08T20:00:00.000000+00:00",
+                       "scope":  null,
+                       "is_active":  false
+                   },
+                   {
+                       "kind":  "weekly_scoped",
+                       "group":  "weekly",
+                       "percent":  60,
+                       "severity":  "normal",
+                       "resets_at":  "2026-03-08T20:00:00.000000+00:00",
+                       "scope":  {
+                                     "model":  {
+                                                   "id":  null,
+                                                   "display_name":  "Fable"
+                                               },
+                                     "surface":  null
+                                 },
+                       "is_active":  true
+                   }
+               ]
+}

@@ -1,0 +1,25 @@
+# Security and privacy
+
+Report a vulnerability through the repository's private vulnerability reporting feature when enabled. Do not put credentials, private transcripts, calendar links or recordings into a public issue. If private reporting is unavailable, open an issue asking for a private contact channel without vulnerability details or sensitive data.
+
+## Data boundaries
+
+- History browsing reads local Claude, Codex and Antigravity files. Demo data is fictional.
+- Settings and local application state live in the current user's profile. Provider credentials use Windows Credential Manager; older plaintext settings are migrated when the desktop app starts.
+- AI, speech, calendar, Home Assistant and notification integrations contact the services the user configures. Provider requests can include selected notes, transcripts, audio, images or prompts. Enable only the integrations you intend to use. Meaning search sends your question, your notes and excerpts of your sessions to the embeddings address you set. While the local server runs, opening Settings in the desktop app makes the server contact `https://api.github.com/` to test its internet connection.
+- The desktop app's usage monitor is on from the first start. Every five minutes by default it uses the logins that Claude Code and Codex keep on this PC to read your plan limits from Anthropic and OpenAI. Hiding a provider in the monitor's settings does not stop this. It also reads token counts from Cursor's local database, if there is one.
+- Cloud snapshots can contain project metadata, session titles and first prompts, calendar entries, tasks with their comments, to-dos, job and mission prompts and results, and complete recent notes. The same data is written as `snapshot.json` beside the page, so protect the whole folder. Publishing is off by default and requires an explicit SSH destination. Access control on the destination website is the operator's responsibility; cipherManager does not configure it.
+- If the vault folder is inside a Git repository, the app commits all changes in that repository and pushes them to its remote after a meeting note is written or changed, after a run during which a note changed, and before each cloud snapshot. A remote named `cloud` gets its `main` branch overwritten. Use a private repository, or a folder outside Git.
+- Scribe can process text from other applications when explicitly enabled. Recording and wake-word features require their own setup and permissions. Voice commands (`voice-*.wav`), meeting recordings (`meeting-*.wav`, `screen-*.mp4`) and imported recordings (`import-*.wav`) stay in `.claude/cipher-manager/recordings` until you delete them. So do the leftovers of a recording that was cut off or couldn't be made into a video (`tmp-*.wav`, `screen-*frames`). The desktop app listens on `127.0.0.1:4671` without a key, so that a Stream Deck key can start a voice command. While the voice assistant runs, any other program on this PC can do the same, and so can a web page if your browser lets it call this address.
+- Acting mode permits commands and agent processes to run with the user's account privileges. It is off by default. Switching it off prevents new guarded launches; it does not revoke commands already delivered to a running terminal or stop work already in flight. With Acting mode on, the assistant can use some of the app's tools without asking first, and it also reads notes, job output and web results. Leave Acting mode off when you don't need it.
+- Remote access can expose both personal information and execution capabilities. Keep the default loopback binding or use a private authenticated network; do not port-forward the service onto the public internet. The optional server relay is reachable from the internet: whoever holds the pairing link can do everything the app can, including turning Acting mode on, and the server that forwards the traffic sees the token.
+
+## Known platform limitation
+
+This beta supports Windows x64. Tauri's Linux GTK3 dependency still resolves to `glib` 0.18, which is affected by [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html). It is not in the Windows dependency graph. The fixed `glib` 0.20 series is incompatible with the current GTK3 bindings; keep this advisory tracked until Tauri's Linux dependency stack can be upgraded. Linux builds are unsupported.
+
+## Before making an existing repository public
+
+Deleting a secret in a new commit does not remove it from history, tags, release attachments, forks or other clones. Revoke a leaked credential first, then follow [GitHub's sensitive-data removal instructions](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+Use the clean source export described in `docs/releasing.md` when old private history should not travel with the public project. Automated scans help find known patterns; they do not prove that every file is safe to share. Review the exported files and generated release assets before publication.

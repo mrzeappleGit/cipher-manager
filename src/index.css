@@ -1,0 +1,995 @@
+@import "tailwindcss";
+@import "./frame.css" layer(components);
+@import "./city.css" layer(components);
+@import "./today.css" layer(components);
+@import "./projects.css" layer(components);
+@import "./deck.css" layer(components);
+@import "./agents.css" layer(components);
+@import "./usage.css" layer(components);
+@import "./notes.css" layer(components);
+@import "./create.css" layer(components);
+@import "./settings.css" layer(components);
+@import "./field.css" layer(components);
+@import "./map.css" layer(components);
+@import "./goals.css" layer(components);
+
+/* The rules behind this file are in DESIGN.md. The fonts ship with the app (licence: assets/fonts/OFL.txt). */
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: block; src: url("./assets/fonts/geist.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: block; src: url("./assets/fonts/geist-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: block; src: url("./assets/fonts/jetbrains-mono.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: block; src: url("./assets/fonts/jetbrains-mono-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* static: the drawings pick a colour by name at run time, so every one has to be there. */
+@theme static {
+  /* Only what is listed here exists. A stray text-red-400, shadow-lg or tracking-wide draws nothing. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --tracking-*: initial;
+  --animate-*: initial;
+  --ease-*: initial;
+
+  --color-bg: #0a0a0f; /* night: the page, fields, terminals */
+  --color-surface-1: #0e0f18; /* wall: signs, plates, dialogs, menus, whatever floats */
+  --color-surface-2: #171925; /* hovered */
+  --color-surface-3: #171925;
+  --color-surface-4: #07171b; /* glass: what is chosen */
+  --color-outline: #232a36; /* hairlines */
+  --color-outline-2: #5b6e85; /* edges of controls */
+  --color-edge: #3b4a5c; /* edges of quiet signs */
+  --color-steel: #2f3947; /* hangers, rails, struts */
+  --color-text: #ececf4;
+  --color-muted: #a9b4c4;
+  --color-faint: #8390a3;
+  --color-cyan: #00f5ff; /* light: now, here, the main button */
+  --color-on-cyan: #0a0a0f;
+  --color-away: #04a2aa; /* light of the projects that are not the chosen one */
+  --color-pink: #ff0055; /* needs you, and nothing else */
+  --color-good: #5be3c0;
+  --color-warn: #e8d27a;
+  --color-error: #ff6b98;
+
+  --font-body: "Geist", "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Six sizes. The names above xl are the same size, so an old class can't bring another one in. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(20 / 14);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1rem;
+  --text-base--line-height: 1.375;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(4 / 3);
+  --text-h: 1.375rem;
+  --text-h--line-height: calc(28 / 22);
+  --text-h--letter-spacing: -0.015em;
+  --text-xl: 1.625rem;
+  --text-xl--line-height: calc(34 / 26);
+  --text-xl--letter-spacing: -0.02em;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: calc(34 / 26);
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl: 1.625rem;
+  --text-3xl--line-height: calc(34 / 26);
+  --text-3xl--letter-spacing: -0.02em;
+
+  /* Square, or cut (below). */
+  --radius: 0;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+
+  /* One line between phone and desktop, shared with the frame in frame.css and lib/frame.ts. */
+  --breakpoint-md: 51.25rem;
+
+  --animate-spin: spin 0.8s linear infinite;
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/* The corner of the house plates: upper left and lower right cut at 45 degrees. Where a browser can't cut, the same two are round. */
+@utility cut-* {
+  border-radius: calc(--value(integer) * 1px) 0;
+  corner-shape: bevel;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* One line in a list: roomier in a taller window. */
+    --row: clamp(34px, (100vh - 500px) / 10, 42px);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: 400 var(--text-base) / 1.375 var(--font-body);
+    font-synthesis: none; /* Geist has no italic, and a slanted copy looks broken */
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .selectable,
+  .selectable * {
+    user-select: text;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: var(--text-lg);
+    line-height: calc(4 / 3);
+  }
+  b,
+  strong {
+    font-weight: 600;
+  }
+
+  button:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  /* Colour is the only thing that moves. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  label {
+    transition: color 120ms, background-color 120ms, border-color 120ms, text-decoration-color 120ms;
+  }
+
+  /* One ring, in the shape of what it stands round. A field draws it on its own edge, everything else 2px outside. */
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+  :is(main, .app):focus-visible {
+    outline: none; /* only a script puts the focus on the whole page */
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible {
+    outline-offset: -2px;
+  }
+
+  ::placeholder {
+    color: var(--color-faint);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-cyan) 32%, transparent);
+  }
+
+  .lucide {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    stroke-width: 1.75;
+  }
+
+  input[type="checkbox"]:not([role="switch"]),
+  input[type="radio"] {
+    appearance: none;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--color-outline-2);
+    background: var(--color-bg) center / 13px no-repeat;
+  }
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+  input:is([type="checkbox"], [type="radio"]):not([role="switch"]) {
+    &:hover:not(:disabled) {
+      border-color: var(--color-text);
+    }
+    &:checked {
+      border-color: var(--color-cyan);
+      background-color: var(--color-cyan);
+    }
+    &:disabled {
+      border-color: var(--color-outline);
+      background-color: transparent;
+
+      &:checked {
+        background-color: var(--color-outline-2);
+      }
+    }
+  }
+  input[type="checkbox"]:checked:not([role="switch"]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath d='M2.5 6.8 5.4 9.6 10.6 3.6' fill='none' stroke='%230a0a0f' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  input[type="radio"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Ccircle cx='6.5' cy='6.5' r='2.8' fill='%230a0a0f'/%3E%3C/svg%3E");
+  }
+  input[type="range"] {
+    accent-color: var(--color-cyan);
+  }
+
+  summary::marker {
+    color: var(--color-muted);
+    font-size: 0.8em;
+  }
+
+  /* A phone keeps its own, which take no room. */
+  @media (hover: hover) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      background: var(--color-steel) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-outline-2);
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+}
+
+/* Controls. Every state is here once, so a page only picks a name. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 8px 0;
+    corner-shape: bevel;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:hover {
+      border-color: var(--color-muted);
+      background: var(--color-surface-2);
+    }
+    &:is(:active, [aria-pressed="true"], [aria-expanded="true"]) {
+      border-color: var(--color-cyan);
+      background: var(--color-surface-4);
+    }
+    &[aria-pressed="true"] {
+      color: var(--color-cyan);
+    }
+  }
+  .btn-main {
+    border-color: var(--color-cyan);
+    background: var(--color-cyan);
+    color: var(--color-on-cyan);
+    font-weight: 600;
+
+    &:is(:hover, :active) {
+      border-color: color-mix(in srgb, var(--color-cyan), #fff 45%);
+      background: color-mix(in srgb, var(--color-cyan), #fff 45%);
+    }
+  }
+  .btn-danger {
+    border-color: var(--color-error);
+    color: var(--color-error);
+
+    &:is(:hover, :active) {
+      border-color: var(--color-error);
+    }
+  }
+  /* No edge until you reach for it: rows, toolbars, close crosses. */
+  .btn-quiet {
+    border-color: transparent;
+    background: none;
+    color: var(--color-muted);
+
+    &:hover {
+      border-color: transparent;
+      color: var(--color-text);
+    }
+  }
+  /* The one button a page leads with. */
+  .btn-lg {
+    min-height: 44px;
+    padding: 0 24px;
+    font-size: var(--text-base);
+  }
+  .btn-sm {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 7px 0;
+    font-size: var(--text-xs);
+  }
+  .btn-icon {
+    width: 36px;
+    padding: 0;
+
+    &.btn-sm {
+      width: 32px;
+    }
+  }
+  .btn:is(:disabled, [aria-disabled="true"]) {
+    border-color: var(--color-outline);
+    background: none;
+    color: var(--color-muted);
+    cursor: default;
+
+    &.btn-quiet {
+      border-color: transparent;
+      color: var(--color-faint);
+    }
+  }
+
+  /* The padding is there to be hit; the margin takes it back out of the layout. */
+  .link,
+  .row-link {
+    margin-block: -4px;
+    padding-block: 4px;
+    text-align: left;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      color: var(--color-muted);
+      text-decoration: none;
+      cursor: default;
+    }
+    & > .lucide {
+      display: inline;
+      margin-inline: 1px 3px;
+      vertical-align: -3px;
+    }
+  }
+  .link {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-outline-2);
+
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      text-decoration-color: var(--color-cyan);
+    }
+  }
+  .row-link:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration-line: underline;
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 13px;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 8px 0;
+    corner-shape: bevel;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+
+    &:hover:not(:disabled) {
+      border-color: var(--color-muted);
+    }
+    &:disabled {
+      border-color: var(--color-outline);
+      background-color: transparent;
+      color: var(--color-muted);
+    }
+  }
+  textarea.field {
+    display: block;
+    padding-block: 8px;
+  }
+  /* The browser moves a select's text in by another 4px. */
+  select.field {
+    padding-inline: 9px 6px;
+  }
+
+  /* Several controls that read as one field: the box takes the ring, what is inside does not. */
+  .field-box {
+    display: flex;
+    align-items: stretch;
+    min-height: 36px;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 8px 0;
+    corner-shape: bevel;
+    background: var(--color-bg);
+
+    &:hover {
+      border-color: var(--color-muted);
+    }
+    &:has(:is(input, textarea):focus-visible) {
+      outline: 2px solid var(--color-cyan);
+      outline-offset: -2px;
+    }
+    &:has(:is(input, textarea):disabled) {
+      border-color: var(--color-outline);
+      background: none;
+    }
+    & > :is(input, textarea) {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 13px;
+      background: none;
+      outline: 0;
+      resize: none;
+    }
+    & > button {
+      display: grid;
+      place-items: center;
+      width: 40px;
+
+      &:hover:not(:disabled, [aria-disabled="true"]) {
+        background: var(--color-surface-2);
+      }
+      &:is(:disabled, [aria-disabled="true"]) {
+        color: var(--color-faint);
+        cursor: default;
+      }
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  /* A row you can click as a whole. It has no box until you point at it or choose it. */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: calc(100% + 20px);
+    min-height: var(--row);
+    margin-inline: -10px;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 8px 0;
+    corner-shape: bevel;
+    text-align: left;
+
+    /* A finger leaves its last hover behind, so only a mouse gets one. */
+    @media (hover: hover) {
+      &:is(a, button, label, summary):hover {
+        background: var(--color-surface-2);
+      }
+    }
+    &:is([aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]) {
+      border-color: var(--color-cyan);
+      background: var(--color-surface-4);
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+  /* A list with a hairline between its rows. */
+  .lines > li + li {
+    border-top: 1px solid var(--color-outline);
+  }
+
+  /* As wide as its words. The rows light up a little wider, like any other row. */
+  .tbl {
+    width: calc(100% + 20px);
+    margin-inline: -10px;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+
+    & th {
+      padding: 0 16px 8px 0;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 20px;
+      font-weight: 400;
+      text-align: left;
+      white-space: nowrap;
+    }
+    & td {
+      height: var(--row);
+      padding: 5px 16px 5px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(th, td):first-child {
+      padding-left: 10px;
+    }
+    & :is(th, td):last-child {
+      padding-right: 10px;
+    }
+    & tr {
+      position: relative;
+    }
+    & tr::after {
+      content: "";
+      position: absolute;
+      inset: auto 10px 0;
+      border-bottom: 1px solid var(--color-outline);
+    }
+    & :is(tbody tr:last-child, tfoot tr:last-child)::after {
+      content: none;
+    }
+    & tbody:has(+ tfoot) tr:last-child::after {
+      content: "";
+    }
+    & .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    @media (hover: hover) {
+      & tbody tr:hover {
+        background: var(--color-surface-2);
+      }
+    }
+  }
+
+  .group-head {
+    position: relative; /* in front of a table pulled up onto it, or its buttons can't be clicked */
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 20px;
+    min-height: 36px;
+    margin-bottom: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-outline);
+
+    & .right {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 6px 14px;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+    /* The underline of a choice lies on the group's own line. */
+    &:has(> .choice, > .right > .choice) {
+      padding-bottom: 0;
+    }
+    & > .choice,
+    & > .right:has(> .choice) {
+      align-self: flex-end;
+      margin-bottom: -1px;
+    }
+    /* Side by side with others, space tells the groups apart. */
+    &.small {
+      min-height: 30px;
+      margin-bottom: 2px;
+      border-bottom: 0;
+    }
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 26px;
+    color: var(--color-muted);
+
+    & b {
+      color: var(--color-text);
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* What is known about one thing: the name of the fact, then the fact. */
+  .pairs {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 5px 18px;
+
+    & dt {
+      color: var(--color-muted);
+    }
+    & dd {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .notice {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    color: var(--color-muted);
+
+    & > .mk {
+      margin-top: 4px;
+    }
+    &[role="alert"] {
+      color: var(--color-text);
+    }
+  }
+
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+
+    & button {
+      position: relative;
+      min-height: 32px;
+      border-bottom: 2px solid transparent;
+      color: var(--color-muted);
+
+      /* A short word is still easy to hit. */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 -12px;
+      }
+
+      &:hover:not(:disabled, [aria-pressed="true"]) {
+        color: var(--color-text);
+      }
+      &[aria-pressed="true"] {
+        border-color: var(--color-cyan);
+        color: var(--color-cyan);
+      }
+      &:disabled {
+        color: var(--color-faint);
+      }
+    }
+  }
+
+  /* A switch is a window: two panes, lit means on. */
+  label:has(> .switch) {
+    min-height: 32px;
+  }
+  .switch {
+    --pane: #1e2230;
+    appearance: none;
+    flex: none;
+    width: 40px;
+    height: 26px;
+    border: 1.5px solid var(--color-outline-2);
+    padding: 1.5px;
+    background: linear-gradient(90deg, var(--pane) 0 calc(50% - 1px), var(--color-bg) 0 calc(50% + 1px), var(--pane) 0) content-box;
+
+    &:hover:not(:disabled) {
+      border-color: var(--color-text);
+    }
+    &:checked {
+      --pane: var(--color-cyan);
+      box-shadow: 0 0 0 3px rgb(0 245 255 / 0.12), 0 0 0 6px rgb(0 245 255 / 0.05);
+    }
+    &:disabled {
+      --pane: var(--color-surface-1);
+      border-color: var(--color-outline);
+      box-shadow: none;
+
+      &:checked {
+        --pane: var(--color-edge);
+      }
+    }
+  }
+
+  /* Length against length in one list. */
+  .meter {
+    height: 7px;
+    background: var(--color-surface-2);
+
+    & i {
+      display: block;
+      height: 100%;
+      min-width: 1px;
+      background: var(--color-outline-2);
+    }
+  }
+
+  /* What waits for the user, counted. */
+  .needs {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    background: var(--color-pink);
+    color: var(--color-bg);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .menu {
+    position: fixed;
+    margin: 0;
+    padding: 5px;
+    min-width: 200px;
+    overflow-y: auto;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 8px 0;
+    corner-shape: bevel;
+    background: var(--color-surface-1);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    white-space: normal;
+
+    & > :is(button, a) {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 11px;
+      text-align: left;
+
+      &:hover:not(:disabled) {
+        background: var(--color-surface-2);
+      }
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+      &.danger {
+        color: var(--color-error);
+      }
+      &:disabled {
+        color: var(--color-muted);
+      }
+    }
+    & > hr {
+      margin: 5px 11px;
+      border-color: var(--color-outline);
+    }
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 24px;
+    background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+
+    &.top {
+      align-items: start;
+      padding-top: 10vh;
+    }
+  }
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    max-height: 100%;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 16px 0;
+    corner-shape: bevel;
+    background: var(--color-surface-1);
+
+    &:focus-visible {
+      outline: 0;
+    }
+    &.lg {
+      max-width: 800px;
+    }
+    &.xl {
+      max-width: 1160px;
+    }
+    & > header {
+      display: flex;
+      flex: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 16px 10px 28px;
+
+      & h2 {
+        padding-top: 3px;
+        overflow-wrap: anywhere;
+        font-size: var(--text-h);
+        line-height: calc(28 / 22);
+        letter-spacing: -0.015em;
+      }
+    }
+    & > .body {
+      min-height: 0;
+      overflow-y: auto;
+      scroll-padding-block: 12px; /* the ring of what you tab to stays whole */
+      padding: 4px 28px 24px;
+
+      /* The scrollbar stands in the margin, so nothing moves aside for it. */
+      @media (hover: hover) {
+        padding-right: 18px;
+        scrollbar-gutter: stable;
+      }
+    }
+    & > footer {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 28px 20px;
+      border-top: 1px solid var(--color-outline);
+    }
+  }
+
+  /* Reading text that arrives as HTML or Markdown. Text is about 80 letters wide at most; code and tables may take more. */
+  .reading {
+    line-height: 1.5;
+    user-select: text;
+
+    &:is(p),
+    & > :is(h1, h2, h3, h4, p, ul, ol, blockquote, hr) {
+      max-width: 60ch;
+      text-wrap: pretty;
+    }
+
+    & :is(p, ul, ol, pre, blockquote, table, div):not(:last-child) {
+      margin-bottom: 0.8em;
+    }
+    & :is(h1, h2, h3, h4) {
+      margin: 1.3em 0 0.4em;
+
+      &:first-child {
+        margin-top: 0;
+      }
+    }
+    & :is(h1, h2) {
+      font-size: var(--text-lg);
+    }
+    & em {
+      font-weight: 500;
+    }
+    & ul {
+      padding-left: 1.2em;
+      list-style: square;
+    }
+    & ol {
+      padding-left: 1.5em;
+      list-style: decimal;
+    }
+    & li::marker {
+      color: var(--color-outline-2);
+    }
+    & a {
+      text-decoration: underline 1px var(--color-outline-2);
+      text-underline-offset: 4px;
+
+      &:hover {
+        text-decoration-color: var(--color-cyan);
+      }
+    }
+    & code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+    }
+    & pre {
+      width: fit-content;
+      min-width: min(60ch, 100%);
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 10px 14px;
+      border: 1px solid var(--color-outline);
+      background: var(--color-bg);
+    }
+    & hr {
+      margin: 1.1em 0;
+      border-color: var(--color-outline);
+    }
+    & blockquote {
+      padding-left: 14px;
+      border-left: 1px solid var(--color-outline-2);
+      color: var(--color-muted);
+    }
+    & :is(th, td) {
+      padding: 5px 16px 5px 0;
+      border-bottom: 1px solid var(--color-outline);
+      text-align: left;
+    }
+  }
+
+  /* Sizes for a thumb. A small window with a mouse, like the writing suggestions, keeps its own. */
+  @media (max-width: 819.98px) and (pointer: coarse) {
+    .btn,
+    .field,
+    .field-box {
+      min-height: 44px;
+    }
+    .btn-icon,
+    .btn-icon.btn-sm {
+      width: 44px;
+    }
+    .link,
+    .row-link {
+      margin-block: -11px;
+      padding-block: 11px;
+    }
+    .row,
+    .menu > :is(button, a) {
+      min-height: 44px;
+    }
+    .choice button,
+    label:has(> .switch) {
+      min-height: 44px;
+    }
+    label:has(> .switch[aria-label]) {
+      min-width: 44px;
+      justify-content: center;
+    }
+    .overlay {
+      padding: 10px;
+    }
+    .dialog {
+      & > header {
+        padding: 14px 10px 8px 20px;
+
+        & h2 {
+          padding-top: 8px;
+        }
+      }
+      & > .body {
+        padding: 4px 20px 20px;
+      }
+      & > footer {
+        padding: 12px 20px 16px;
+      }
+    }
+  }
+}
+
+/* For a table right under its group's head: the column heads stand on the group's own line. */
+@utility on-head {
+  margin-top: -32px;
+
+  & thead tr::after {
+    content: none;
+  }
+}
+
+/* Figures that stand under each other. */
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 819.98px) and (pointer: coarse) {
+  :root {
+    --row: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 2.4s !important;
+  }
+}

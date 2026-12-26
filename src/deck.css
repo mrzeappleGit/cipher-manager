@@ -1,0 +1,697 @@
+/* Calendar & tasks: the day as plates under the track, the week as seven tracks, and the columns below them. */
+
+.calendar-city {
+  & .back {
+    --light: var(--color-away);
+    opacity: 0.62;
+  }
+  & .hangers {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+  & .shelter {
+    & .posts {
+      stroke: #7b8fa8;
+      stroke-width: 2;
+    }
+    & .top {
+      fill: #2a3442;
+      stroke: #8fa3ba;
+      stroke-width: 1.5;
+    }
+  }
+  & .grid {
+    stroke: var(--color-outline);
+    stroke-width: 1;
+  }
+  & .city > .now {
+    stroke: var(--color-cyan);
+    stroke-width: 2;
+  }
+
+  /* The clock, Day or Week, Record, and under them what the day adds up to. */
+  & .when {
+    position: absolute;
+    top: calc(9px + 50px * var(--k));
+    left: var(--m);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1px 8px;
+    width: calc(100% - 2 * var(--m));
+
+    & .clock {
+      position: static;
+      margin-right: 6px;
+    }
+    & > .btn {
+      min-height: 32px;
+      padding: 0 16px;
+      border-radius: 7px 0;
+    }
+  }
+  /* What doesn't fit whole drops out of sight. */
+  & .sky {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    height: 21px;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+
+    & > span {
+      overflow: hidden;
+      max-width: 100%;
+      background: var(--color-bg);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & > .later:not(:first-child) {
+      max-width: calc(50% - 22px);
+    }
+    & button {
+      margin: 0;
+      padding: 0;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  /* The figures on the girder. */
+  & .notes {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+
+    & li {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 20px;
+      white-space: nowrap;
+
+      &.now {
+        color: var(--color-cyan);
+      }
+      &.soon {
+        color: var(--color-text);
+      }
+    }
+  }
+  & .hour {
+    top: calc(var(--ground) + 15px * min(1, var(--k)));
+    transform: translateX(-50%);
+    white-space: nowrap;
+
+    &.now {
+      padding-right: 7px;
+      color: var(--color-cyan);
+      font-weight: 600;
+      transform: translateX(-100%);
+
+      &.right {
+        padding: 0 0 0 7px;
+        transform: none;
+      }
+    }
+  }
+}
+.views {
+  display: flex;
+  gap: 4px;
+
+  & .btn {
+    font-size: var(--text-sm);
+
+    &:not([aria-pressed="true"], :hover) {
+      border-color: var(--color-edge);
+      color: var(--color-muted);
+    }
+  }
+}
+
+/* A meeting on the track. The whole plate opens it, its buttons stand above that. */
+.plate {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--color-outline-2);
+  border-radius: 10px 0;
+  corner-shape: bevel;
+  background: var(--color-bg);
+
+  & .what {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+
+    & > button {
+      font: inherit;
+      letter-spacing: inherit;
+      text-align: left;
+      outline: 0;
+
+      & > span {
+        display: block;
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+    }
+    /* "in 50 min" follows the last line of the name. */
+    & small {
+      margin-left: 8px;
+      font-size: var(--text-base);
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+  }
+  & .small {
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .does {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    align-self: flex-start;
+    gap: 8px;
+
+    & .btn {
+      min-height: var(--btn, 32px);
+      padding: 0 11px;
+    }
+  }
+  &:has(.what > button:hover) {
+    border-color: var(--color-muted);
+    background: var(--color-surface-2);
+  }
+  &:has(.what > button:focus-visible) {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+  &.held {
+    border-color: var(--color-edge);
+
+    & .what {
+      color: var(--color-muted);
+      font-weight: 500;
+    }
+  }
+  &.past {
+    border-color: var(--color-steel);
+
+    & .what {
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    & :is(.what, .small) {
+      color: var(--color-faint);
+    }
+  }
+  &.now {
+    border: 2px solid var(--color-cyan);
+    background: var(--color-surface-4);
+  }
+  /* Instead of meetings: what there is to say. */
+  &.none {
+    gap: 6px;
+    padding: 13px 16px 15px;
+
+    & .what {
+      font-size: var(--text-h);
+      line-height: 26px;
+      white-space: normal;
+    }
+    & > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+      line-height: 21px;
+    }
+    & .why {
+      display: -webkit-box;
+      flex: 1 0 100%;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+}
+/* Many in a day: a line for the name, a line for the time. */
+.plates.compact > .plate {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 9px;
+  border-radius: 8px 0;
+
+  & > div:first-child {
+    min-width: 0;
+  }
+  & .what {
+    font-weight: 500;
+    letter-spacing: 0;
+
+    & > button {
+      width: 100%;
+
+      & > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+  & .small {
+    line-height: 18px;
+  }
+  & .does {
+    align-self: center;
+  }
+}
+.calendar-city .more {
+  position: absolute;
+
+  & > .btn {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* A menu that opens from a word in a line. */
+.all-day > .btn,
+.week :is(.name, .others) > .btn {
+  min-height: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline 1px var(--color-outline-2);
+  text-underline-offset: 4px;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+/* Seven days. The name of a day and of its meetings stand under its track. */
+.week > li {
+  position: absolute;
+  left: 0;
+  width: 100%;
+
+  & > .name {
+    position: absolute;
+    top: 5px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 22px;
+    white-space: nowrap;
+
+    &.first > span {
+      color: var(--color-text);
+      font-weight: 500;
+    }
+    & > .btn {
+      height: 24px;
+      color: var(--color-muted);
+    }
+  }
+  & > .others {
+    position: absolute;
+    top: 5px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    text-align: right;
+
+    & > .btn {
+      height: 22px;
+    }
+  }
+  & ol button {
+    position: absolute;
+    top: 5px;
+    display: flex;
+    gap: 7px;
+    height: 24px;
+    padding: 0 2px;
+    font-size: var(--text-sm);
+    line-height: 22px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    & > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & > small {
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      font-weight: 400;
+    }
+    &:hover > span {
+      text-decoration: underline 1px var(--color-cyan);
+      text-underline-offset: 4px;
+    }
+    &:focus-visible {
+      outline-offset: 0;
+    }
+    &.past,
+    &.past > small {
+      color: var(--color-faint);
+      font-weight: 400;
+    }
+    &.now > small {
+      color: var(--color-cyan);
+    }
+  }
+}
+
+/* Below the city ------------------------------------------------------------ */
+.finds {
+  display: flex;
+  align-items: center;
+  gap: 8px 40px;
+  margin: -8px 0 12px;
+  font-size: var(--text-sm);
+
+  & > .field {
+    width: calc((100% - 120px) / 4);
+    min-height: 32px;
+  }
+  & > label {
+    flex: none;
+  }
+  & > p {
+    margin-left: auto;
+    color: var(--color-muted);
+    text-align: right;
+  }
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: 40px;
+}
+.column {
+  min-width: 0;
+
+  & > h2 {
+    margin-bottom: 8px;
+    font-size: var(--text-h);
+    line-height: calc(28 / 22);
+    letter-spacing: -0.015em;
+
+    & > span {
+      color: var(--color-muted);
+      font-weight: 400;
+    }
+  }
+  &.pair {
+    display: grid;
+    align-content: start;
+    gap: 32px;
+  }
+  & > ul > li {
+    border-top: 1px solid var(--color-outline);
+  }
+  & > .more {
+    margin-top: 6px;
+  }
+}
+.row.task {
+  display: block;
+  padding-block: 8px 9px;
+
+  & > b {
+    display: block;
+    line-height: 21px;
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+  & > small {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 20px;
+
+    & > .st {
+      gap: 5px;
+      vertical-align: bottom;
+    }
+    & .mk {
+      margin-top: 3px;
+    }
+  }
+}
+.mine {
+  grid-column: var(--mine);
+  grid-row: 1 / span 2;
+
+  & > ul > li {
+    padding: 9px 0 11px;
+    line-height: 22px;
+    font-weight: 500;
+
+    & input {
+      margin-top: 3px;
+    }
+    & > .btn-icon {
+      align-self: flex-start;
+      min-height: 24px;
+      width: 24px;
+      margin-top: -1px;
+      color: var(--color-faint);
+
+      & .lucide {
+        width: 14px;
+      }
+    }
+  }
+  & > .acts {
+    justify-content: flex-start;
+    gap: 10px 18px;
+    margin-top: 12px;
+    font-size: var(--text-sm);
+  }
+  & > .short {
+    margin-top: 22px;
+  }
+}
+
+@media (max-width: 1179.98px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .finds {
+    gap: 8px 32px;
+
+    & > .field {
+      width: calc((100% - 64px) / 3);
+    }
+  }
+}
+/* A low window: what the day adds up to stands behind Record. */
+@media (max-height: 719.98px) and (min-width: 820px) {
+  .calendar-city .sky {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 14px;
+  }
+  .calendar-city :is(.clock, .sky) {
+    background: var(--color-bg);
+  }
+  .week > li :is(.name, ol button) {
+    font-size: var(--text-xs);
+    line-height: 20px;
+  }
+  .finds {
+    margin-top: -4px;
+  }
+}
+@media (max-width: 819.98px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 32px;
+  }
+  .mine {
+    grid-area: auto;
+  }
+  .finds {
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+
+    & > .field {
+      width: auto;
+      min-height: 44px;
+      flex: 1 1 180px;
+    }
+    & > p {
+      margin: 0;
+      text-align: left;
+    }
+  }
+  .mine > ul > li {
+    padding: 0;
+
+    & label {
+      min-height: 44px;
+      padding-block: 11px;
+    }
+    & label + div {
+      margin-top: -8px;
+      padding-bottom: 10px;
+    }
+    & > .btn-icon {
+      width: 44px;
+      min-height: 44px;
+      margin: 0 -12px 0 0;
+    }
+  }
+  .mine .link {
+    min-height: 44px;
+  }
+  .day-list {
+    margin-bottom: 32px;
+
+    & .when {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 10px;
+      margin-bottom: 12px;
+      color: var(--color-muted);
+
+      & > p {
+        flex: 1 0 100%;
+      }
+      & .views + .btn {
+        margin-right: auto;
+      }
+      & :is(.views, .views + .btn) {
+        margin-bottom: 8px;
+      }
+      & .views .btn {
+        min-width: 64px;
+      }
+    }
+    & h2 {
+      margin: 18px 0 2px;
+      font-size: var(--text-lg);
+    }
+    & li:not(.free) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid var(--color-outline);
+    }
+    & .row {
+      align-items: flex-start;
+      flex: 1;
+      min-width: 0;
+      width: auto;
+      gap: 10px;
+
+      & > .at {
+        flex: 0 0 72px;
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        line-height: 22px;
+      }
+      & b {
+        display: block;
+        font-weight: 500;
+        line-height: 22px;
+      }
+      & small {
+        display: block;
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        line-height: 20px;
+      }
+    }
+    & .does {
+      display: grid;
+      flex: none;
+      gap: 8px;
+      padding-block: 8px;
+    }
+    & .now {
+      margin: 4px -10px;
+      padding-right: 10px;
+      border: 2px solid var(--color-cyan);
+      border-radius: 10px 0;
+      corner-shape: bevel;
+      background: var(--color-surface-4);
+
+      & .row {
+        margin-inline: 0;
+      }
+      & b {
+        font-weight: 600;
+      }
+      & .left {
+        color: var(--color-cyan);
+      }
+    }
+    & .now + li {
+      border-top: 0;
+    }
+    & .past :is(b, small, .at) {
+      color: var(--color-faint);
+    }
+    & .held b {
+      color: var(--color-muted);
+    }
+    /* Free time is a thin line with its length in it. */
+    & .free {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+
+      &::before,
+      &::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--color-outline);
+      }
+      &::before {
+        flex: 0 0 72px;
+      }
+      & + li {
+        border-top: 0;
+      }
+    }
+  }
+}

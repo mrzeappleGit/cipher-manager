@@ -1,0 +1,107 @@
+[
+  {
+    "id": "failed-export",
+    "events": [
+      [32, "missions", "highlights", "/missions/cut", "goal", "Render three clips for Friday"],
+      [21, "missions", "highlights", "/missions/cut", "failed", "Clip 3 export failed: missing audio track"]
+    ],
+    "question": "How did we fix the missing audio?",
+    "expected": ["highlights", ["inspect-clip-3", "relink-clip-3"]]
+  },
+  {
+    "id": "later-fix",
+    "events": [
+      [40, "missions", "highlights", "/missions/cut", "failed", "Clip 3 export failed: missing audio track"],
+      [19, "missions", "highlights", "/missions/cut", "accepted", "Audio relinked and new render accepted"],
+      [6, "codex", "highlights", "/projects/highlights/sessions/qc", "user", "Before we publish, check the replacement.\nNext: Verify clip 3 playback"]
+    ],
+    "question": "What comes after the render?",
+    "expected": ["highlights", ["verify-playback"]]
+  },
+  {
+    "id": "project-switch",
+    "events": [
+      [28, "codex", "home/site", "/projects/home-site/sessions/a", "user", "Next: Test the contact form"],
+      [3, "codex", "studio/site", "/projects/studio-site/sessions/b", "user", "Next: Test the contact form"]
+    ],
+    "question": "Which site was I testing?",
+    "expected": ["studio/site", ["test-contact"]]
+  },
+  {
+    "id": "meeting",
+    "events": [
+      [8, "claude", "poster", "/projects/poster/sessions/a", "user", "Next step: Proof the headline"]
+    ],
+    "agenda": ["calendar", "Sponsor review", 10],
+    "question": "What is the review about?",
+    "expected": ["poster", ["prepare-review"]]
+  },
+  {
+    "id": "pin",
+    "events": [
+      [48, "claude", "poster", "/projects/poster/sessions/a", "user", "Next step: Proof the headline"],
+      [13, "codex", "home/site", "/projects/home-site/sessions/a", "user", "Next: Test the contact form"]
+    ],
+    "edit": ["/projects/poster/sessions/a", {"type": "pin", "pinned": true}],
+    "agenda": ["tasks", "Send invoice", -2],
+    "question": "Which proof has priority?",
+    "expected": ["poster", ["proof-headline"]]
+  },
+  {
+    "id": "blocked",
+    "events": [
+      [50, "codex", "home/site", "/projects/home-site/sessions/a", "user", "Next: Test the contact form"],
+      [25, "claude", "poster", "/projects/poster/sessions/a", "user", "Next step: Proof the headline"],
+      [5, "codex", "highlights", "/projects/highlights/sessions/qc", "user", "Next: Verify clip 3 playback"]
+    ],
+    "edit": ["/projects/highlights/sessions/qc", {"type": "waiting", "text": "Producer to deliver replacement footage"}],
+    "question": "What can I do while I wait?",
+    "expected": ["poster", ["proof-headline"]]
+  },
+  {
+    "id": "browser-detour",
+    "events": [
+      [30, "codex", "home/site", "/projects/home-site/sessions/a", "user", "Next: Test the contact form"],
+      [8, "codex", "animation", "/projects/animation/sessions/rig", "user", "Follow-up: Preview the walk cycle"],
+      [2, "foreground", "animation", "rig.blend", "focus", "Active document in blender.exe - rig.blend"],
+      [0, "browser", "home/site", "status.example.org", "domain", "Active site: status.example.org"]
+    ],
+    "question": "Where did I leave the animation?",
+    "expected": ["animation", ["preview-walk"]]
+  },
+  {
+    "id": "simultaneous-objectives",
+    "events": [
+      [40, "missions", "studio/site", "/missions/links", "plan", "Review broken links"],
+      [11, "codex", "studio/site", "/projects/studio-site/sessions/b", "user", "Next: Test the contact form"],
+      [1, "missions", "studio/site", "/missions/links", "exit", "Background link checker exited with code 0"]
+    ],
+    "question": "Which site task was I on?",
+    "expected": ["studio/site", ["test-contact"]]
+  },
+  {
+    "id": "replaced-decision",
+    "events": [
+      [55, "codex", "logos", "/projects/logos/sessions/print", "user", "Sponsor logo delivery.\nNext: Export the logo on white"],
+      [13, "claude", "logos", "/projects/logos/sessions/spec", "answer", "Sponsor changed the logo requirement to a transparent PNG"]
+    ],
+    "decisions": [
+      ["white", "/projects/logos/sessions/print", "Export the logo on white", null],
+      ["alpha", "/projects/logos/sessions/spec", "Export the logo with transparency", "white"]
+    ],
+    "question": "How do we export the logo?",
+    "expected": ["logos", ["transparent-logo"]]
+  },
+  {
+    "id": "six-month-return",
+    "events": [
+      [35, "codex", "exhibit", "/projects/exhibit/sessions/install", "user", "The projector is mounted.\nNext: Calibrate the projector"],
+      [26, "codex", "exhibit", "/projects/exhibit/sessions/install", "answer", "Saved the exhibit alignment grid"]
+    ],
+    "decisions": [
+      ["grid", "/projects/exhibit/sessions/install", "Use the exhibit alignment grid for projector calibration", null]
+    ],
+    "question": "How do we calibrate the projector?",
+    "expected": ["exhibit", ["calibrate"]]
+  }
+]

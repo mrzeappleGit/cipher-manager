@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Cipher continuity",
+  "version": "1.0.0",
+  "description": "Send only an approved active HTTPS domain to Cipher on this device.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxxvZszl3kkn+HxAbxMoCgr4Q3Sk3wuYLBuEGR9+/iodUeVFI2546SNAtv0+IGlvVM9Vj1zF7eV0PgnjecODSgcvPJhnLYA8N9ItGkbQayjose8wi9bufti7ckGz+NbkosM8mwvPfoerQa/p62SFSrMMqD640Dr0jnBbgYqU7f2RV0WZ9uTi/fGgrTZ0hDno50T2mFuaQvn9PZRufIZr28uvcsBUPgWNKQxSkxkE9mEfD1z6oaHCfIhUz1bblQwbC5gvN9NjDJ+eZaeijGsptaYFPHnSgpLF2M4+P1IyeWFvmCRcsfWC6YDQB9HP7bKZpIj2bNJzTqwxuqerdFTNnhwIDAQAB",
+  "incognito": "not_allowed",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "options_page": "options.html"
+}

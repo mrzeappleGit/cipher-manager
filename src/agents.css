@@ -1,0 +1,476 @@
+/* Agents: the terminal with its sessions, Automations, Skills. */
+
+/* Sessions: the terminal is a room, and the open session's sign is fixed to its wall. */
+.agents {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(28px + clamp(304px, 21.1vw, 400px));
+  min-height: 0;
+  outline: 0;
+
+  & > header {
+    display: none;
+  }
+  & > .side {
+    display: flex;
+    grid-area: 1 / 2;
+    flex-direction: column;
+    min-height: 0;
+
+    & > ul {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      /* It begins at the wall, so the struts aren't cut off, and its scrollbar stands in the page's margin. */
+      margin-right: calc(-8px - var(--scrollbar));
+      padding: 0 8px 1px 28px;
+
+      @media (hover: hover) {
+        scrollbar-gutter: stable;
+      }
+    }
+  }
+  & > .terminal {
+    grid-area: 1 / 1;
+  }
+  /* Nothing at the right: no session, no job. */
+  &:not(.listed, .attached):not(:has(.runs)) > .terminal {
+    grid-column: 1 / -1;
+  }
+}
+.page:has(> .agents) > .about {
+  display: none;
+}
+.terminal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.room {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto; /* the terminal fits, a list of projects may not */
+  padding: 15px 4px 12px 22.5px;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 16px 0;
+  corner-shape: bevel;
+  background: var(--color-surface-1);
+}
+.start-in {
+  max-width: 640px;
+  margin-top: 14px;
+  padding-right: 20px;
+
+  & > h2 {
+    margin-bottom: 6px;
+  }
+  & li {
+    border-top: 1px solid var(--color-outline);
+  }
+}
+.terminal > .dock {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+
+  & > p {
+    flex: 1;
+    min-width: 0;
+    color: var(--color-muted);
+  }
+}
+.line-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: 100%;
+  min-width: 0;
+
+  & .keys,
+  & form {
+    display: flex;
+    gap: 8px;
+  }
+  & .keys .btn {
+    min-width: 44px;
+    padding-inline: 13px;
+
+    &:not(:hover, :active, :disabled, [aria-disabled="true"]) {
+      border-color: var(--color-edge);
+    }
+  }
+  & form {
+    flex: 1 1 260px;
+  }
+  & .field-box {
+    flex: 1;
+    min-width: 0;
+
+    & > input::placeholder {
+      color: var(--color-muted);
+    }
+  }
+  & .notice {
+    margin-bottom: 4px;
+  }
+  /* What soon passes lies over the end of the terminal, so nothing moves and the program isn't resized. */
+  & > .soon {
+    position: absolute;
+    right: 20px;
+    bottom: calc(100% + 2px);
+    z-index: 1;
+    padding-left: 12px;
+    background: var(--color-surface-1);
+
+    &:empty {
+      padding: 0;
+    }
+  }
+}
+/* One session or job: its window, its name, its folder, its state. */
+.session {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 12px 12px 13px 44px;
+  border: 2px solid transparent;
+  border-radius: 10px 0;
+  corner-shape: bevel;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+
+  & > .lamp {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+  }
+  & .name {
+    margin: -2px 0 0;
+    padding-block: 2px;
+    color: var(--color-text);
+    font-size: var(--text-base);
+    line-height: 21px;
+    font-weight: 500;
+    text-align: left;
+  }
+  & .link {
+    position: relative;
+    min-width: 24px;
+    text-align: right;
+  }
+  /* The folder may use a little more of the line. */
+  & > p {
+    margin-right: -6px;
+  }
+}
+ul:not(.runs *) > .session {
+  /* All of it opens the session. */
+  & .name {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 10px 0;
+      corner-shape: bevel;
+    }
+    &:focus-visible {
+      outline: 0;
+
+      &::after {
+        outline: 2px solid var(--color-cyan);
+        outline-offset: -2px;
+      }
+    }
+  }
+  @media (hover: hover) {
+    &:hover:not(.on) {
+      background: var(--color-surface-2);
+    }
+  }
+  &.on {
+    border-color: var(--color-cyan);
+    background: var(--color-surface-4);
+
+    & .name {
+      font-weight: 600;
+    }
+    & .name:focus-visible::after {
+      outline-offset: -6px; /* inside the frame it already has */
+    }
+    /* Two short struts hold it. */
+    &::before {
+      content: "";
+      position: absolute;
+      top: 20px;
+      right: calc(100% + 2px);
+      bottom: 20px;
+      width: 28px;
+      border: solid var(--color-edge);
+      border-width: 4px 0;
+    }
+  }
+}
+.lamp {
+  & .blinds {
+    fill: var(--color-bg);
+    opacity: 0.6;
+  }
+  &.city .bar {
+    stroke: var(--color-bg);
+    stroke-width: 1.6;
+  }
+  & .off {
+    fill: #1e2230;
+  }
+  & .frame {
+    stroke: var(--color-edge);
+    stroke-width: 1.5;
+  }
+}
+/* Running jobs keep their place at the foot while the list above scrolls. */
+.runs {
+  flex: none;
+  margin: auto 0 0 28px;
+  border-top: 1px solid var(--color-outline);
+
+  & .session {
+    margin: 0;
+    padding-bottom: 0;
+  }
+  & > .more {
+    margin: 8px 0 0 46px;
+    font-size: var(--text-xs);
+  }
+}
+
+/* Automations and Skills: rows over the full width. */
+.tbl.full {
+  table-layout: fixed;
+
+  /* The line stands on the first cell: what a row draws itself counts as one more column. */
+  & tr::after {
+    content: none;
+  }
+  & tbody tr + tr > td:first-child::before {
+    content: "";
+    position: absolute;
+    inset: 0 10px auto;
+    border-top: 1px solid var(--color-outline);
+  }
+  & td {
+    padding-block: 10px 11px;
+    vertical-align: top;
+  }
+  /* What it can do lies over the row, which opens it. */
+  & td.does {
+    position: relative;
+    padding-block: 5px;
+
+    &:last-child {
+      text-align: right;
+    }
+  }
+  & .row-link:focus-visible {
+    outline: 0;
+
+    &::after {
+      outline: 2px solid var(--color-cyan);
+      outline-offset: -2px;
+    }
+  }
+}
+.side-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px 40px;
+  margin-top: 18px;
+  color: var(--color-faint);
+  font-size: var(--text-sm);
+}
+.find-skill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  color: var(--color-muted);
+
+  & > .field {
+    max-width: 364px;
+  }
+}
+/* What there is at the left, what you can add at the right; ideas beside each other. Both go by the room they get. */
+.split {
+  container-type: inline-size;
+
+  & > .parts {
+    display: grid;
+    gap: 24px;
+  }
+  & > .side-by-side {
+    display: grid;
+    gap: 24px;
+  }
+  @container (min-width: 860px) {
+    & > .parts {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0;
+      margin-top: 10px;
+
+      & > :first-child {
+        padding-right: 40px;
+      }
+      & > :last-child {
+        padding-left: 40px;
+        border-left: 1px solid var(--color-outline);
+      }
+    }
+    & > .side-by-side {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 0;
+
+      & > li {
+        padding-right: 28px;
+
+        & + li {
+          padding-left: 28px;
+          border-left: 1px solid var(--color-outline);
+        }
+      }
+    }
+  }
+}
+
+/* Too narrow for both: the list, then the open session with its way back in the place of the page names. */
+@media (max-width: 1279.98px) {
+  .page:has(> .agents.listed) > .about {
+    display: block;
+  }
+  .agents {
+    display: flex;
+    flex-direction: column;
+
+    &.listed > .terminal,
+    &.attached > .side {
+      display: none;
+    }
+    & > .terminal {
+      flex: 1;
+    }
+    & > header {
+      display: flex;
+      flex: none;
+      align-items: center;
+      margin-bottom: 12px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 20px;
+
+      & > .btn {
+        gap: 4px;
+        padding: 0 14px 0 8px;
+      }
+      & > .lamp {
+        flex: none;
+        margin: 0 14px 0 24px;
+      }
+      & h2 {
+        color: var(--color-text);
+        line-height: 22px;
+      }
+    }
+    & > .side {
+      flex: 0 1 auto;
+
+      & > ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        align-items: start;
+        gap: 4px 20px;
+        margin-inline: -16px calc(-4px - var(--scrollbar));
+        padding: 0 4px 12px 0;
+      }
+    }
+    & .session {
+      margin: 0;
+      padding-right: 0;
+
+      & > p {
+        margin-right: 0;
+      }
+      &.on::before {
+        content: none;
+      }
+    }
+    & .runs {
+      margin: 0;
+
+      & ul {
+        display: grid;
+        margin-left: -16px;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 0 20px;
+      }
+      & > .more {
+        margin-left: 30px;
+      }
+    }
+  }
+  .app:has(.agents.attached) > .tabs,
+  .page:has(> .attached) > .acts {
+    display: none;
+  }
+}
+@media (max-width: 819.98px) {
+  .app > main:has(.agents.attached) {
+    padding-top: 4px;
+  }
+  .page.fill:has(> .attached) {
+    padding-bottom: 10px;
+  }
+  .agents {
+    & > header {
+      margin-bottom: 8px;
+    }
+    /* The room runs from edge to edge. */
+    & .room {
+      margin-inline: -20px;
+      padding: 7px 2px 5px 20px;
+      border-width: 1.5px 0;
+      border-radius: 0;
+    }
+    & .dock {
+      padding-top: 10px;
+    }
+  }
+  .line-input {
+    & .keys {
+      gap: 6px;
+      width: 100%;
+
+      & .btn {
+        flex: 1 1 auto;
+        padding: 0;
+      }
+    }
+    & form {
+      gap: 6px;
+    }
+    & > .soon {
+      right: 0;
+    }
+  }
+  .tbl.full {
+    table-layout: auto;
+
+    & td.does {
+      padding-block: 0;
+    }
+  }
+}

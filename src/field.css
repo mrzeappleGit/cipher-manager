@@ -1,0 +1,501 @@
+/* The dialog behind the one field, "Ask Cipher or jump to anything" (components/FieldDialog.tsx), and the conversation with Cipher wherever it stands. The rules are in DESIGN.md. */
+
+/* The conversation (components/ShellThread.tsx) ------------------------------ */
+.thread {
+  & > * + *,
+  & > .says > * + * {
+    margin-top: 10px;
+  }
+  & .did,
+  & .job {
+    max-width: 72ch;
+    color: var(--color-muted);
+  }
+  /* A step Cipher took. */
+  & .did {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .job {
+    overflow-wrap: anywhere;
+  }
+  & > .you:not(:first-child),
+  & > .wants {
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-outline);
+  }
+}
+/* What waits for a yes: the question, the exact input, the two buttons. */
+.wants {
+  & > p {
+    font-size: var(--text-lg);
+    line-height: calc(4 / 3);
+    font-weight: 600;
+  }
+  & > dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px 16px;
+    max-height: 240px;
+    margin: 8px 0 16px;
+    overflow: auto;
+  }
+  & dt {
+    color: var(--color-muted);
+  }
+  & dd {
+    overflow-wrap: anywhere;
+    font: 400 var(--text-xs) / 1.5 var(--font-mono);
+    white-space: pre-wrap;
+  }
+  & > div {
+    display: flex;
+    gap: 10px;
+  }
+}
+
+/* The dialog stands where the field is: its upper left corner on the field's, over the head and the signs. */
+.overlay:has(> .field-dialog) {
+  --m: max(48px, (100vw - 1760px) / 2); /* marginOf() in lib/frame.ts */
+  place-items: start;
+  padding: 11px var(--m) 24px calc(var(--m) + 128px);
+}
+/* Its cards of finished jobs are in the dialog as long as it is open. */
+body:has(.field-dialog) .app .corner {
+  visibility: hidden;
+}
+.dialog.field-dialog {
+  --row: 32px;
+  display: grid;
+  grid-template: "talk beside" minmax(0, 1fr) "cards beside" auto "foot foot" auto / minmax(0, 1fr) 292px;
+  max-width: 884px;
+  height: 764px;
+
+  &.alone {
+    grid-template: "beside" minmax(0, 1fr) "cards" auto "foot" auto / minmax(0, 1fr);
+    max-width: 620px;
+  }
+
+  /* Left: the conversation. The newest stands just above the field, what was said before runs out at the top. */
+  & .talk {
+    grid-area: talk;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px 28px 26.5px;
+    color: var(--color-muted);
+    line-height: 24px;
+
+    @media (hover: hover) {
+      scrollbar-gutter: stable;
+    }
+    & > div {
+      margin-top: auto;
+    }
+  }
+  & .thread {
+    & > * + *,
+    & > .says > * + * {
+      margin-top: 6px;
+    }
+    & .did {
+      color: var(--color-faint);
+      font: 400 var(--text-xs) / 22px var(--font-mono);
+    }
+    & > .you:not(:first-child),
+    & > .wants {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top-width: 1.5px;
+    }
+    & > .wants {
+      padding-top: 44px;
+    }
+    /* A list belongs to the sentence above it. */
+    & p:has(+ :is(ul, ol)) {
+      margin-bottom: 4px;
+    }
+  }
+  & :is(.you, .asked, .wants > p) {
+    color: var(--color-text);
+  }
+  & .wants {
+    & > p {
+      margin-left: -2px;
+      font-size: 40px;
+      line-height: 46px;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+
+      &.long {
+        font-size: 34px;
+        line-height: 40px;
+      }
+      /* It can name a whole message, and the buttons have to stay in sight. */
+      &.longest {
+        font-size: var(--text-xl);
+        line-height: calc(34 / 26);
+        letter-spacing: -0.02em;
+      }
+    }
+    & > dl {
+      gap: 0 14px;
+      margin: 18px 0 26px;
+      font-size: var(--text-sm);
+      line-height: 24px;
+    }
+    & dd {
+      color: var(--color-text);
+      line-height: 24px;
+    }
+    & > div {
+      gap: 12px;
+    }
+    & .btn {
+      min-width: 104px;
+      min-height: 44px;
+      padding-inline: 24px;
+      font-size: var(--text-base);
+    }
+  }
+
+  /* Or an answer about my work. */
+  & .answer {
+    display: grid;
+    gap: 6px;
+
+    & h2,
+    & .selectable {
+      color: var(--color-text);
+    }
+  }
+  & .asked {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* Right: everything you can jump to, and below it the ready questions about my work. */
+  & .beside {
+    grid-area: beside;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-height: 0;
+    padding-block: 21px;
+    border-left: 1.5px solid var(--color-outline);
+
+    & h2 {
+      margin-bottom: 2px;
+    }
+    & .about {
+      margin-bottom: 10px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 20px;
+      overflow-wrap: anywhere;
+    }
+    & .row {
+      flex-wrap: wrap;
+      place-content: center start;
+      align-items: baseline;
+      gap: 0 12px;
+      padding-block: 4px;
+      line-height: 21px;
+    }
+  }
+  &.alone .beside {
+    border-left: 0;
+  }
+  & .jump {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    & > :is(header, .about),
+    & + .my-work {
+      padding: 0 28px 0 24px;
+    }
+    & > header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+
+      &:has(+ .results) {
+        margin-bottom: 8px;
+      }
+      & button {
+        min-height: 24px;
+        color: var(--color-muted);
+        font-size: var(--text-xs);
+
+        &:hover {
+          color: var(--color-text);
+        }
+      }
+    }
+  }
+  & .results {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 18px 0 24px;
+
+    @media (hover: hover) {
+      scrollbar-gutter: stable;
+    }
+    & > div + div {
+      margin-top: 14px;
+    }
+    & .row {
+      cursor: pointer;
+
+      & > span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      & small {
+        color: var(--color-faint);
+        font-size: var(--text-xs);
+        line-height: 20px;
+      }
+      & .sub {
+        flex: 0 0 100%;
+        min-width: 0;
+      }
+    }
+  }
+  & .scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    & select {
+      max-width: 150px;
+      min-height: 24px;
+      appearance: none;
+      field-sizing: content;
+      border-bottom: 1px solid var(--color-outline-2);
+      background: none;
+      color: var(--color-text);
+      text-overflow: ellipsis;
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--color-cyan);
+      }
+    }
+    & .lucide {
+      width: 14px;
+      pointer-events: none;
+    }
+  }
+
+  /* Finished jobs stand above the field until they are dismissed. */
+  & .job-cards {
+    grid-area: cards;
+    display: flex;
+    flex-direction: column;
+    max-height: 180px;
+    padding: 0 24px;
+
+    & > ul {
+      margin-bottom: 16px;
+    }
+  }
+
+  /* Below: the field. */
+  & .ask-foot {
+    grid-area: foot;
+    padding: 10px 26px 14px;
+    border-top: 1.5px solid var(--color-outline);
+  }
+  & .ask-line {
+    display: flex;
+    align-items: flex-end;
+
+    /* Its mark, and as long as it is empty its caret. */
+    &::before {
+      content: "";
+      align-self: flex-start;
+      width: 2px;
+      height: 24px;
+      margin: 10px 10px 0 0;
+      background: var(--color-outline-2);
+    }
+    &:has(textarea:focus:placeholder-shown)::before {
+      background: var(--color-cyan);
+    }
+    & textarea {
+      flex: 1;
+      min-width: 0;
+      max-height: 140px; /* five lines */
+      field-sizing: content;
+      padding: 10px 0;
+      background: none;
+      font-size: var(--text-lg);
+      line-height: 24px;
+      outline: 0;
+      resize: none;
+      caret-color: var(--color-cyan);
+
+      &::placeholder {
+        color: var(--color-muted);
+      }
+      &:placeholder-shown {
+        caret-color: transparent;
+      }
+    }
+    & > :not(textarea) {
+      flex: none;
+      margin-bottom: 4px;
+    }
+    & > .btn:last-child {
+      margin-left: 10px;
+    }
+    /* What Enter does is lit: a row in the list, or this. */
+    & .next {
+      border-color: var(--color-cyan);
+      background: var(--color-surface-4);
+    }
+  }
+  & .does {
+    max-width: 230px;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 36px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .ask-line .does {
+    margin-inline: 16px 6px;
+  }
+  & .ask-below {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 4px;
+    color: var(--color-faint);
+    font-size: var(--text-xs);
+    line-height: 20px;
+
+    & > label {
+      flex: none;
+      font-size: var(--text-sm);
+    }
+    & > p {
+      max-width: 380px;
+    }
+    & .links {
+      display: flex;
+      flex: none;
+      gap: 20px;
+      margin-left: auto;
+      color: var(--color-text);
+      font-size: var(--text-sm);
+    }
+  }
+}
+
+/* Windows get smaller -------------------------------------------------------- */
+@media (max-width: 1365.98px) {
+  .overlay:has(> .field-dialog) {
+    padding-left: var(--m);
+  }
+}
+@media (max-width: 1179.98px) {
+  .overlay:has(> .field-dialog) {
+    --m: 24px;
+    padding-left: var(--m);
+  }
+}
+@media (max-height: 719.98px) {
+  .overlay:has(> .field-dialog) {
+    padding-block: 8px;
+  }
+  .dialog.field-dialog {
+    & .talk {
+      padding-block: 14px 18px;
+    }
+    & .thread > .wants {
+      padding-top: 18px;
+    }
+    & .beside {
+      gap: 14px;
+      padding-block: 14px;
+    }
+    /* The list needs the room more: its own sentence goes, and while you type the ready questions do. */
+    & .jump > .about:not([aria-hidden]),
+    & .jump:not(:has(> .about)) + .my-work {
+      display: none;
+    }
+  }
+}
+
+/* Phone ---------------------------------------------------------------------- */
+@media (max-width: 819.98px) {
+  .overlay:has(> .field-dialog) {
+    padding: 0;
+  }
+  .dialog.field-dialog {
+    --row: 44px;
+    &,
+    &.alone {
+      grid-template: "head" auto "main" minmax(0, 1fr) "cards" auto "foot" auto / minmax(0, 1fr);
+      max-width: none;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+    }
+    & > div > header {
+      grid-area: head;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 6px 20px;
+      border-bottom: 1px solid var(--color-outline);
+    }
+    & .talk {
+      grid-area: main;
+      padding: 16px 20px 20px;
+    }
+    & .beside {
+      grid-area: main;
+      padding: 14px 0;
+      border: 0;
+    }
+    & .jump > :is(header, .about) {
+      padding: 0 20px;
+    }
+    & .results {
+      padding: 0 20px;
+    }
+    & .wants > p {
+      font-size: 34px;
+      line-height: 40px;
+    }
+    & .job-cards {
+      padding: 0 20px;
+    }
+    & .ask-foot {
+      padding: 6px 20px max(12px, env(safe-area-inset-bottom));
+    }
+    & .ask-line > :not(textarea) {
+      margin-bottom: 0;
+    }
+    & .does {
+      flex: 1;
+      line-height: 20px;
+    }
+    & .ask-below {
+      min-height: 32px;
+      margin: 0;
+    }
+  }
+}

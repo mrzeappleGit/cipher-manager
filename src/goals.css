@@ -1,0 +1,537 @@
+/* Goals: one building is one goal, one floor is one stage. The drawing is GoalStreet.tsx, the words are in GoalBoard.tsx. */
+.goal-street {
+  position: relative;
+  isolation: isolate;
+
+  & > .legend {
+    position: absolute;
+    top: 4px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+    text-wrap: balance;
+  }
+}
+.goal-houses {
+  position: absolute;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  & .wall {
+    fill: #0b0b12;
+  }
+  & .open {
+    fill: #161d27;
+  }
+  & .gate {
+    fill: var(--color-bg);
+    stroke: #1e2230;
+    stroke-width: 2;
+  }
+  & .bar {
+    fill: var(--color-bg);
+    stroke: var(--color-outline-2);
+    stroke-width: 1.5;
+  }
+  & .stripes {
+    fill: var(--color-outline-2);
+  }
+  & .trim {
+    stroke: #1b1f2b;
+    stroke-width: 2;
+  }
+  & .edge {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+  & .rail {
+    stroke: #7b8fa8;
+    stroke-width: 2;
+  }
+  & .light {
+    stroke: var(--color-outline-2);
+    stroke-width: 2;
+  }
+  & .steel {
+    stroke: var(--color-steel);
+    stroke-width: 2;
+  }
+  & .thin {
+    stroke-width: 1.5;
+  }
+  & .deck {
+    fill: #161d27;
+    stroke: var(--color-steel);
+    stroke-width: 1.5;
+  }
+  & .tower {
+    stroke: var(--color-edge);
+    stroke-width: 2.5;
+  }
+  & .glass {
+    --face: #161d27;
+
+    & .dark {
+      fill: var(--color-bg);
+    }
+    & .blinds {
+      fill: var(--face);
+      opacity: 0.6;
+    }
+    & .bars {
+      stroke: var(--face);
+      stroke-width: 1.6;
+    }
+    &.on {
+      --face: #0b0b12;
+      opacity: 0.62;
+    }
+  }
+}
+/* All houses of a row stand on one street, what they are below it. */
+.sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  column-gap: 60px;
+
+  & > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+  }
+  & .floors {
+    align-self: end;
+    margin-top: 72px; /* the sky over a house, with room for what the picture means */
+  }
+}
+.floor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 88px;
+  padding: 20px 76px 20px 62px;
+  color: var(--color-muted);
+
+  & h4 {
+    font-size: var(--text-base);
+    line-height: 21px;
+    font-weight: 500;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  & .n {
+    position: absolute;
+    left: 18px;
+    margin-top: -2px;
+    color: #7b8fa8;
+    font-size: 45px;
+    line-height: 45px;
+    font-weight: 200;
+    letter-spacing: -0.03em;
+  }
+  & .says {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--color-faint);
+    font-size: var(--text-xs);
+    line-height: 21px;
+
+    & .link {
+      flex: none;
+      color: var(--color-muted);
+    }
+  }
+  &.accepted .n {
+    color: var(--color-outline-2);
+    font-weight: 600;
+  }
+
+  /* The one it is about now. */
+  &.turn {
+    min-height: 128px;
+    padding: 17px 64px 17px 62px;
+    color: var(--color-text);
+
+    & h4 {
+      font-size: var(--text-lg);
+      line-height: 23px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    & .n {
+      color: var(--color-text);
+      font-size: 50px;
+      line-height: 50px;
+      font-weight: 600;
+    }
+    & .says {
+      margin-top: 1px;
+      color: var(--color-text);
+      font-size: var(--text-sm);
+      line-height: 22px;
+
+      & p {
+        display: flex;
+        gap: 8px;
+      }
+      & i {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        margin-top: 5px;
+        background: var(--color-pink);
+      }
+    }
+  }
+  &.turn.failed {
+    padding-right: 34px;
+  }
+  & .acts-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px -28px 0 0;
+
+    & .link {
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+    }
+    & .btn + .link {
+      margin-left: 8px;
+    }
+  }
+  &.failed .acts-row {
+    margin-right: 28px;
+  }
+}
+.sites .goal {
+  padding: 15px 0 44px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 21px;
+
+  & .name {
+    color: var(--color-text);
+    font-size: var(--text-h);
+    line-height: 27px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  & .due {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 6px;
+
+    & .link {
+      color: var(--color-faint);
+    }
+  }
+}
+/* No goals: the street is there, and what a goal is. */
+.empty-lot {
+  min-height: 460px;
+
+  & > h3 {
+    margin-bottom: 8px;
+    font-size: var(--text-h);
+    line-height: 28px;
+  }
+  & > p {
+    max-width: min(400px, 30vw); /* the gap between the blocks behind it */
+    margin-bottom: 10px;
+    color: var(--color-muted);
+    text-wrap: pretty;
+  }
+  & > .btn {
+    margin-top: 8px;
+  }
+}
+.draft-stages > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding-block: 14px 12px;
+
+  & + li {
+    border-top: 1px solid var(--color-outline);
+  }
+  & > .n {
+    margin-top: 16px;
+    color: #7b8fa8;
+    font-size: 45px;
+    line-height: 45px;
+    font-weight: 200;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The review of a launch: one large sign that hangs from the track. */
+.overlay:has(> .launch) {
+  align-items: start;
+  padding: calc(var(--rail, 82px) + 22px) 48px 24px;
+}
+.dialog.launch {
+  max-width: 1180px;
+
+  &:has(.go) {
+    height: min(100%, 100vh - 196px);
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    top: 90px;
+    left: calc(50% - 370px);
+    width: 740px;
+    height: 14px;
+    border: solid var(--color-edge);
+    border-width: 0 2px;
+  }
+  & > header {
+    padding: 20px 20px 0 35px;
+
+    & h2 {
+      padding: 0;
+      font-size: 2.125rem;
+      line-height: calc(42 / 34);
+      letter-spacing: -0.025em;
+
+      & span {
+        color: var(--color-muted);
+        font-weight: 500;
+      }
+    }
+  }
+  & > .body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding: 2px 25px 18px 35px;
+  }
+  & .which {
+    color: var(--color-muted);
+  }
+  & .sides {
+    position: relative;
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 464fr) minmax(0, 582fr);
+    gap: 0 62px;
+    margin-top: 24px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      left: calc((100% - 62px) * 464 / 1046 + 30px);
+      width: 2px;
+      background: var(--color-outline);
+    }
+    & > div {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      outline: 0;
+    }
+    &.short {
+      flex-grow: 0;
+      min-height: 120px;
+    }
+  }
+  & h3 {
+    font-size: var(--text-lg);
+    line-height: 24px;
+  }
+  & .over {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: var(--text-sm);
+  }
+  & .task {
+    margin: 9px 0 23px;
+    font-size: var(--text-lg);
+    line-height: 27px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    text-wrap: pretty;
+  }
+  & section:has(> fieldset),
+  & section > fieldset {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  & textarea {
+    flex: 1;
+    min-height: 96px;
+    border-color: var(--color-edge);
+    border-radius: 8px 0;
+    resize: none;
+  }
+  & dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 32px;
+    margin-bottom: 18px;
+    font-size: var(--text-sm);
+    line-height: 24px;
+
+    & dt {
+      color: var(--color-muted);
+    }
+    & dd {
+      font-weight: 500;
+      overflow-wrap: anywhere;
+
+      &.path {
+        font: 400 var(--text-xs) / 24px var(--font-mono);
+      }
+    }
+  }
+  /* The whole prompt, as it is sent. */
+  & pre {
+    flex: 1 0 0;
+    min-height: 180px;
+    margin-top: 8px;
+    padding: 12px 14px 12px 16px;
+    overflow: auto;
+    border: 1.5px solid var(--color-outline-2);
+    border-radius: 10px 0;
+    corner-shape: bevel;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font: 400 var(--text-xs) / 18px var(--font-mono);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  & > footer {
+    margin-inline: 35px;
+    padding: 18px 0 26px;
+    border-top: 2px solid var(--color-outline);
+  }
+  & .over .link {
+    flex: none;
+  }
+  & .go .btn-lg {
+    padding-inline: 20px;
+  }
+  & .go {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 464fr) minmax(0, 582fr);
+    align-items: center;
+    column-gap: 62px;
+    font-size: var(--text-sm);
+    line-height: 21px;
+  }
+}
+/* Only the drawing stays in sight behind it. */
+body:has(> .overlay > .launch) {
+  & :is(.floor, .sites .goal, .legend, .empty-lot > *),
+  & .app > .signs,
+  & main :is(header, details, .below) {
+    opacity: 0;
+  }
+}
+@media (max-width: 1179.98px) {
+  .overlay:has(> .launch) {
+    padding-inline: 24px;
+  }
+}
+@media (max-height: 719.98px) {
+  .overlay:has(> .launch) {
+    padding-block: 16px;
+  }
+  .dialog.launch {
+    &:has(.go) {
+      height: 100%;
+    }
+    &::before {
+      content: none;
+    }
+    & > header {
+      padding-top: 14px;
+
+      & h2 {
+        font-size: var(--text-xl);
+        line-height: calc(34 / 26);
+      }
+    }
+    & .sides {
+      margin-top: 14px;
+    }
+    & > footer {
+      padding-block: 12px 16px;
+    }
+  }
+}
+
+/* A mission's steps as a row of small windows: lit once done, framed while it is the next one. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 11px);
+  gap: 5px 6px;
+  width: 164px;
+
+  & i {
+    display: block;
+    width: 11px;
+    height: 14px;
+    background: var(--color-outline);
+
+    &.lit {
+      background: var(--color-cyan);
+      opacity: 0.62;
+    }
+    &.now {
+      background: none;
+      border: 2px solid var(--color-text);
+    }
+  }
+}
+/* The step a mission is at, with the one button that moves it on. */
+.now-at {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding-block: 6px 20px;
+  border-bottom: 1px solid var(--color-outline);
+
+  & > div {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+  & .steps {
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
+
+    & i {
+      width: 16px;
+      height: 20px;
+    }
+  }
+  & .step {
+    margin-top: 6px;
+    font-size: var(--text-xl);
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}

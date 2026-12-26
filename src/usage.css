@@ -1,0 +1,556 @@
+/* System: Usage, Monitor, Cleanup and Roadmap. */
+
+/* One number, large, and beside it what it is made of. */
+.usage-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 calc(54px * var(--k));
+  padding-top: 5px;
+  color: var(--color-muted);
+
+  & > .total {
+    margin: 10px 0 0 calc(-6px * var(--k));
+    color: var(--color-text);
+    font-size: calc(112px * var(--k));
+    line-height: 0.74;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  & h2 {
+    color: var(--color-text);
+    font-size: max(1.375rem, 30px * var(--k));
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  & b {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+  & p {
+    line-height: 1.6875;
+  }
+  & h2 + .unit {
+    line-height: 1.4;
+  }
+  & :has(> h2) + p {
+    margin-top: 4px;
+  }
+  & > .small {
+    display: flex;
+    grid-column: 2;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 24px;
+    min-height: 34px;
+    font-size: var(--text-sm);
+  }
+  @media (max-width: 1179.98px) {
+    gap: 0 28px;
+
+    & > .small {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 819.98px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .total {
+      margin: 6px 0 14px -3px;
+      font-size: 4rem;
+    }
+    & p:not(.total, .unit) {
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    & > .small {
+      margin-block: 8px 4px;
+    }
+  }
+}
+
+/* A street of days. Its number, its date and its light say how much was used. */
+.columns-drawing {
+  position: relative;
+  max-width: none;
+
+  & > .city {
+    & text {
+      fill: var(--color-muted);
+      font-size: var(--text-xs);
+      text-anchor: middle;
+    }
+    & .figure {
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    & .weekday,
+    & .figure.none {
+      fill: var(--color-faint);
+    }
+    & .from {
+      text-anchor: start;
+    }
+    & .to {
+      text-anchor: end;
+    }
+  }
+  & > .tip {
+    position: absolute;
+    top: calc(100% - 46px);
+    z-index: 2;
+    max-width: 300px;
+    padding: 6px 12px 7px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+
+    & > .days {
+      display: block;
+      width: 276px;
+      white-space: normal;
+    }
+  }
+}
+.unit {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.street {
+  & .pavement {
+    fill: var(--color-steel);
+  }
+  & .ground {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+  & .day {
+    & path {
+      vector-effect: non-scaling-stroke;
+    }
+    & .kit {
+      fill: #12131c;
+      stroke: var(--color-steel);
+      stroke-width: 2;
+    }
+    & .wall,
+    & .blinds {
+      fill: var(--face);
+    }
+    & .bars {
+      stroke: var(--face);
+    }
+    & .blinds {
+      opacity: 0.6;
+    }
+    & .side {
+      stroke: #1b1f2b;
+    }
+    & .door {
+      stroke: var(--color-outline);
+      stroke-width: 1.5;
+    }
+    & .roof {
+      stroke: var(--color-edge);
+      stroke-width: 2;
+    }
+    & .level {
+      stroke: var(--color-edge);
+      stroke-width: 1.5;
+    }
+    & .fence {
+      stroke: var(--color-steel);
+      stroke-width: 1.5;
+    }
+    & .light {
+      opacity: 0.5;
+    }
+  }
+  & .face-0 {
+    --face: #0e0f18;
+  }
+  & .face-1 {
+    --face: #12131c;
+  }
+  & .face-2 {
+    --face: #0d0e16;
+  }
+  & .face-3 {
+    --face: #12131c;
+  }
+  & .now {
+    & .light {
+      opacity: 1;
+    }
+    & .figure {
+      fill: var(--color-cyan);
+      font-size: var(--text-lg);
+      font-weight: 600;
+    }
+    & .weekday {
+      fill: var(--color-cyan);
+      font-weight: 600;
+    }
+    & .date {
+      fill: var(--color-text);
+      font-weight: 500;
+    }
+  }
+  & .chosen :is(.roof, .fence) {
+    stroke: var(--color-text);
+  }
+}
+
+/* Two halves: who used it, and when. */
+.usage-halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--right-half);
+  gap: 36px min(8.8%, 118px);
+  margin-top: 12px;
+
+  @media (max-width: 819.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.weeks {
+  & > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+
+    & > span {
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+  }
+  & .week {
+    & .gap {
+      stroke: var(--color-bg);
+
+      &.none {
+        stroke: var(--color-steel);
+      }
+    }
+    & .top {
+      stroke: var(--color-edge);
+      stroke-width: 2;
+    }
+    &.chosen .top {
+      stroke: var(--color-text);
+    }
+    &.chosen .far {
+      fill: #23333f;
+    }
+  }
+}
+.ranking {
+  & > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+
+    & > span {
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+    & .choice button {
+      min-height: 28px;
+
+      @media (pointer: coarse) {
+        min-height: 44px;
+      }
+
+      font-size: var(--text-lg);
+      line-height: calc(4 / 3);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+
+      &:not([aria-pressed="true"]) {
+        color: var(--color-faint);
+      }
+      &[aria-pressed="true"] {
+        font-weight: 600;
+      }
+    }
+  }
+  & > ul {
+    display: grid;
+    grid-template-columns: fit-content(52%) minmax(40px, 1fr) max-content max-content;
+    column-gap: 16px;
+  }
+  & li,
+  & .row {
+    --line: 36px;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  & li {
+    min-height: var(--line);
+    font-weight: 500;
+  }
+  & .row {
+    gap: 16px;
+    min-height: var(--line);
+    padding-block: 2px;
+  }
+  & .cut-bar {
+    margin-left: 12px;
+  }
+  & .num {
+    text-align: right;
+  }
+  @media (max-width: 819.98px) and (pointer: coarse) {
+    & li,
+    & .row {
+      --line: 44px;
+    }
+  }
+}
+
+/* A length to compare, its end cut like the plates. */
+.meter.cut-bar {
+  height: 10px;
+  background: none;
+
+  & i {
+    min-width: 2px;
+    background: var(--color-edge);
+    clip-path: polygon(0 0, 100% 0, calc(100% - min(10px, 60%)) 100%, 0 100%);
+  }
+}
+
+/* What stands further down: the sessions and the insights beside each other, then the channels. */
+.usage-more {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 40px 64px;
+  margin-top: 44px;
+
+  & > #channel-stats {
+    grid-column: 1 / -1;
+  }
+  & .group-head {
+    min-height: 39px; /* as high with buttons as without, so the lines meet */
+  }
+  @media (max-width: 1179.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* One thin line in the middle of the 64px before a column. Most columns stand side by side from 1180px on, the early ones on every desktop. */
+.after-line {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -32px;
+    border-left: 1px solid var(--color-outline);
+  }
+  @media (max-width: 1179.98px) {
+    &:not(.early)::before {
+      content: none;
+    }
+  }
+  @media (max-width: 819.98px) {
+    &::before {
+      content: none;
+    }
+  }
+}
+
+/* How much of a plan is used, on a scale from 0 to 100. */
+.limit-bar {
+  position: relative;
+  height: 12px;
+  border: 1px solid var(--color-outline-2);
+
+  & i,
+  & u {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--color-outline-2);
+  }
+  & u {
+    width: 1px;
+
+    &.over {
+      background: var(--color-bg);
+    }
+  }
+  & .warn {
+    background: var(--color-warn);
+  }
+  & .bad {
+    background: var(--color-error);
+  }
+}
+.limit-scale {
+  position: relative;
+  height: 20px;
+  color: var(--color-faint);
+  font-size: var(--text-xs);
+  line-height: 20px;
+
+  & span {
+    position: absolute;
+    transform: translateX(-50%);
+
+    &:first-child {
+      transform: none;
+    }
+    &:last-child {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+/* What was recorded, one column for each tool. */
+.recorded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 64px;
+  padding-top: 10px;
+
+  @media (min-width: 820px) {
+    &:not(:has(> :nth-child(3))) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1180px) {
+    &:has(> :nth-child(3)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  & .sums {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 26px;
+    margin-top: 6px;
+    color: var(--color-muted);
+
+    & b {
+      color: var(--color-text);
+      font-size: var(--text-xl);
+      line-height: calc(34 / 26);
+      letter-spacing: -0.02em;
+    }
+  }
+}
+
+/* Cleanup: how much there is, and what happens to it. */
+.cleanup-head {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 64px;
+  color: var(--color-muted);
+
+  & .total {
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    line-height: calc(34 / 26);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  & > .notice {
+    max-width: 90ch;
+    margin: 0;
+    padding-block: 6px;
+  }
+  @media (max-width: 1179.98px) {
+    gap: 8px 64px;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  @media (max-width: 819.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The size of a folder, and a thin line from its end on to the number. */
+.meter.size-bar {
+  height: 10px;
+  position: relative;
+  background: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 4.5px;
+    width: 100%;
+    border-top: 1px solid var(--color-outline);
+  }
+  & i {
+    position: relative;
+    min-width: 2px;
+    background: var(--color-outline-2);
+  }
+}
+
+/* Roadmap: what is next and the phases, in one to three columns. */
+.roadmap {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
+  gap: 0 64px;
+
+  & > ul {
+    height: 100%; /* the line runs as far as the longest column */
+  }
+  & .item {
+    padding-block: 9px;
+  }
+  & summary {
+    display: list-item;
+    margin-inline: -10px;
+    padding: 7px 10px;
+    border-radius: 8px 0;
+    corner-shape: bevel;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-2);
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+    @media (max-width: 819.98px) and (pointer: coarse) {
+      padding-block: 11px;
+    }
+    /* Beside the triangle: the name and the number, under them what it is about. */
+    & > span {
+      display: inline-grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 20px;
+      width: calc(100% - 14px);
+      vertical-align: top;
+    }
+  }
+  & .name {
+    font-weight: 500;
+  }
+  & .note {
+    grid-column: 1 / -1;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  & .phase :is(details[open]) {
+    padding-bottom: 12px;
+
+    & .name {
+      font-weight: 600;
+    }
+    & > ul {
+      padding: 2px 0 0 14px;
+    }
+  }
+}

@@ -1,0 +1,331 @@
+/* Today: the words over its city, and the columns below it. Sizes over 26px grow and shrink with the city (--k). */
+.today-city {
+  & h1 {
+    position: absolute;
+    top: calc(14px + 86px * var(--k));
+    left: calc(var(--m) - 5px * var(--k));
+    font-size: calc(var(--big) * var(--k));
+    line-height: calc(66px * var(--k));
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  /* A long name takes three or four smaller lines in the room of two. */
+  &[style*="--big: 44px"] h1 {
+    line-height: calc(44px * var(--k));
+  }
+  &[style*="--big: 33px"] h1 {
+    line-height: calc(33px * var(--k));
+  }
+  & h1 > span > span {
+    display: block;
+  }
+  & .ask {
+    position: absolute;
+    top: calc(11px + 237px * var(--k));
+    left: var(--m);
+    width: calc(max(340px, 460px * var(--k)));
+    height: max(34px, 48px * var(--k));
+    padding-left: 20px;
+    font-size: 17px;
+  }
+}
+.stop:is(a, p) {
+  position: absolute;
+  top: calc(var(--ground) + 8px);
+  line-height: 21px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.none {
+    color: var(--color-muted);
+    font-weight: 400;
+  }
+  &:is(a):hover {
+    text-decoration: underline 1px var(--color-cyan);
+    text-underline-offset: 4px;
+  }
+  & small {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+  &.now {
+    font-weight: 600;
+
+    & small {
+      color: var(--color-cyan);
+    }
+  }
+  &.past,
+  &.past small {
+    color: var(--color-faint);
+  }
+}
+/* What leads a page: where it comes from, what was done, and the next step in big letters. */
+.lead {
+  & > .about {
+    margin-top: 2px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+  }
+  & > .done {
+    display: -webkit-box;
+    max-width: 62ch;
+    margin-top: 10px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    color: var(--color-muted);
+    white-space: pre-line;
+  }
+  & > .next {
+    margin-top: 6px;
+    font-size: 2rem;
+    line-height: calc(40 / 32);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+
+    &.long {
+      font-size: var(--text-xl);
+      line-height: calc(34 / 26);
+    }
+    &.text {
+      max-width: 60ch;
+      font-size: var(--text-lg);
+      line-height: 1.45;
+      letter-spacing: 0;
+    }
+  }
+  & > .why {
+    margin-top: 12px;
+    color: var(--color-muted);
+  }
+}
+
+/* The page below the city: three columns with a wall between them. */
+.today {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 640fr) minmax(318px, 324fr) minmax(0, 280fr);
+  gap: 0 50px;
+
+  & > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 34px;
+    padding-bottom: 34px;
+
+    & + div::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -24px;
+      width: 2px;
+      background: #1b1f2b;
+    }
+  }
+  & .right {
+    font-size: var(--text-xs);
+  }
+  /* A row of two lines: the name, then its state. */
+  & .row.two {
+    display: grid;
+    align-content: center;
+    gap: 0;
+
+    & > :first-child {
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & > :last-child {
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+
+      &.bad {
+        color: var(--color-error);
+      }
+      &.warn {
+        color: var(--color-warn);
+      }
+    }
+  }
+}
+.waits {
+  display: grid;
+  gap: 14px;
+  margin-top: 2px;
+
+  & > li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    & > div {
+      flex: 1;
+      min-width: 0;
+      line-height: 21px;
+
+      & > :last-child {
+        display: flex;
+      }
+    }
+  }
+  /* Its cross stands right behind the state and takes no room of its own. */
+  & .btn-icon.btn-sm {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    margin: -2px 0 -2px 4px;
+    color: var(--color-faint);
+
+    /* Easy to touch all the same. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+    }
+
+    & .lucide {
+      width: 14px;
+    }
+  }
+}
+/* The end of what a run wrote, as it stands in its terminal. */
+.tail {
+  margin-top: 12px;
+  color: var(--color-muted);
+  font: 400 var(--text-xs) / 24px var(--font-mono);
+
+  & > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    padding-left: 2ch;
+    text-indent: -2ch;
+    overflow-wrap: anywhere;
+  }
+  & > :last-child {
+    color: var(--color-text);
+  }
+}
+/* The stages of a goal: a pane each, lit once it is accepted. */
+.panes {
+  display: flex;
+  gap: 2px;
+
+  & i {
+    width: 11px;
+    height: 9px;
+    background: #1e2230;
+
+    &.on {
+      background: var(--color-cyan);
+    }
+  }
+}
+
+@media (max-width: 1319.98px) {
+  .today {
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(318px, 36%);
+
+    & > :first-child {
+      grid-row: span 2;
+    }
+    & > :nth-child(3) {
+      grid-column: 2;
+    }
+  }
+}
+@media (max-width: 1179.98px) {
+  .lead > .next {
+    font-size: var(--text-xl);
+    line-height: calc(34 / 26);
+
+    &.long {
+      font-size: var(--text-h);
+      line-height: calc(29 / 22);
+    }
+  }
+}
+@media (max-width: 819.98px) {
+  .today {
+    display: grid;
+    grid-template: none / minmax(0, 1fr);
+    gap: 32px;
+
+    & > :first-child {
+      grid-row: auto;
+    }
+    & > :nth-child(3) {
+      grid-column: auto;
+    }
+    & > .ask {
+      height: 46px;
+      margin-top: -10px;
+      padding-left: 16px;
+
+      & > kbd {
+        display: none;
+      }
+    }
+  }
+  .today-city {
+    & h1 {
+      position: static;
+      font-size: 2rem;
+      line-height: 35px;
+      white-space: normal;
+    }
+    & .clock {
+      top: 11px;
+      left: 20px;
+      font-size: var(--text-sm);
+      line-height: 20px;
+      letter-spacing: 0;
+
+      & time {
+        font-size: var(--text-h);
+        line-height: 26px;
+        letter-spacing: -0.015em;
+      }
+    }
+    & .count {
+      top: 68px;
+      left: 20px;
+      padding-right: 20px;
+    }
+    & .say {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 20px;
+      padding: calc(var(--ground) + 12px) 20px 14px;
+
+      & > h1 {
+        flex: 1 1 190px;
+      }
+      & h1 > span:not(.sr-only) {
+        display: inline;
+      }
+      & > p {
+        padding-top: 6px;
+        line-height: 21px;
+        font-weight: 500;
+        color: var(--color-text);
+      }
+      & small {
+        color: var(--color-muted);
+        font-size: var(--text-sm);
+        font-weight: 400;
+      }
+    }
+  }
+}

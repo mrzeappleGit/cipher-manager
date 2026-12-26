@@ -1,0 +1,50 @@
+[
+  {
+    "key": "bubbleId:conversation-anon:bubble-0",
+    "record": {
+      "type": 2,
+      "createdAt": "2026-03-04T12:00:04.442Z",
+      "modelType": null,
+      "tokenCount": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      }
+    }
+  },
+  {
+    "key": "bubbleId:conversation-anon:bubble-1",
+    "record": {
+      "type": 2,
+      "createdAt": "2026-03-04T12:00:04.433Z",
+      "modelType": null,
+      "tokenCount": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      }
+    }
+  },
+  {
+    "key": "bubbleId:conversation-anon:bubble-2",
+    "record": {
+      "type": 2,
+      "createdAt": "2026-03-04T12:00:00.169Z",
+      "modelType": null,
+      "tokenCount": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      }
+    }
+  },
+  {
+    "key": "bubbleId:conversation-anon:bubble-3",
+    "record": {
+      "type": 2,
+      "createdAt": "2026-03-04T12:00:00.000Z",
+      "modelType": null,
+      "tokenCount": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      }
+    }
+  }
+]

@@ -1,0 +1,814 @@
+/* The frame round every page: one row of words, the day as a thin track, eight signs, and the names of the place's pages. The rules are in DESIGN.md. */
+
+/* Status marks: shape first, then colour, right before the word they belong to. */
+.st {
+  display: inline-flex;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--color-muted);
+
+  /* Words after it stand on the line of these words, not of the mark. */
+  & > span {
+    align-self: baseline;
+  }
+
+  &.bad {
+    color: var(--color-error);
+  }
+  &.warn {
+    color: var(--color-warn);
+  }
+}
+.st > .mk {
+  /* Centred on the first line, so a long message can wrap under itself. */
+  margin-top: 4px;
+}
+.mk {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 1.8;
+
+  &.ok circle {
+    fill: var(--color-good);
+    stroke: none;
+  }
+  &.bad .tri {
+    fill: var(--color-error);
+    stroke: none;
+  }
+  &.warn {
+    stroke: var(--color-warn);
+  }
+  &.warn path {
+    stroke-width: 2.2;
+  }
+}
+/* Own position in a list: this step, this minute, this session. */
+.own {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--color-cyan);
+  stroke-width: 1.9;
+}
+kbd {
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+}
+
+/* The window ---------------------------------------------------------------- */
+.app {
+  --m: max(48px, (100vw - 1760px) / 2); /* marginOf() in lib/frame.ts */
+  --scrollbar: 0px;
+  --in: calc(var(--m) - var(--scrollbar)); /* the right margin of whatever scrolls: its scrollbar stands in it */
+  --right: var(--m);
+  --rail: 82px; /* railOf() */
+  --words: 36px;
+  --sign: 40px;
+  --cards: 0px; /* room for the cards of finished jobs, set by ResultTrail */
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+
+  @media (hover: hover) {
+    --scrollbar: 10px;
+  }
+
+  & > main {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    /* What you tab to stops short of the edge, so its ring is whole, and short of a bar that sticks there. */
+    scroll-padding-block: 12px;
+    padding: 17px var(--in) 0 var(--m);
+
+    &:has(.sticky.top-0) {
+      scroll-padding-top: 64px;
+    }
+    &:has(.sticky.bottom-0) {
+      scroll-padding-bottom: 72px;
+    }
+  }
+  /* Cards of finished jobs lie over the end of the page until they are dismissed: it scrolls clear of them. */
+  & > main:has(> .corner > ul) {
+    scroll-padding-bottom: var(--cards);
+
+    & > .page:not(.fill:has(.dock)) {
+      padding-bottom: var(--cards);
+    }
+  }
+}
+
+/* One row of words, and under it the day. */
+.top {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: calc(var(--rail) + 6px);
+  padding: 11px var(--right) 0 var(--m);
+  overflow-x: clip;
+  background: var(--color-bg);
+
+  & > .city {
+    position: absolute;
+    top: calc(var(--rail) - 34px);
+    left: 0;
+    pointer-events: none;
+  }
+}
+.words {
+  position: relative; /* in front of the train */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: var(--words);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  white-space: nowrap;
+
+  & .name {
+    flex: 0 0 128px;
+    color: var(--color-muted);
+    font-weight: 600;
+  }
+  & .ask {
+    flex: 0 1 364px;
+    min-width: 190px;
+  }
+  & .clock {
+    flex: none;
+    margin: 0 14px 0 34px;
+    font-weight: 600;
+  }
+  /* What comes next has to fit whole, or it drops out of sight. */
+  & .day {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    min-width: 130px;
+    height: 20px;
+    overflow: hidden;
+
+    & > span {
+      display: flex;
+      gap: 0.25em;
+      max-width: min(100%, 440px);
+
+      & + span {
+        max-width: min(100%, 320px);
+      }
+    }
+  }
+}
+.states {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 22px;
+  margin-left: 22px;
+}
+/* The field that asks Cipher or jumps to anything. */
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: var(--words, 36px);
+  padding: 0 14px;
+  border: 1.5px solid var(--color-outline-2);
+  border-radius: 8px 0;
+  corner-shape: bevel;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 2px;
+    height: 20px;
+    background: var(--color-cyan);
+  }
+  &:hover {
+    border-color: var(--color-muted);
+    color: var(--color-text);
+  }
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & > kbd {
+    margin-left: auto;
+  }
+}
+
+/* The signs hang from the track. */
+.signs {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  padding: 8px var(--right) 0 var(--m);
+  background: var(--color-bg);
+
+  & ul {
+    display: flex;
+    gap: 12px;
+  }
+  & li {
+    position: relative;
+    flex: 1 1 auto;
+
+    /* Its two hangers. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -8px 20px auto;
+      height: 8px;
+      border: solid var(--color-steel);
+      border-width: 0 2px;
+    }
+  }
+  & :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: var(--sign);
+    border: 1.5px solid var(--color-edge);
+    border-radius: 10px 0;
+    corner-shape: bevel;
+    background: var(--color-surface-1);
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:hover {
+      border-color: var(--color-muted);
+      background: var(--color-surface-2);
+    }
+    &:is([aria-current], .on) {
+      border: 2px solid var(--color-cyan);
+      background: var(--color-surface-4);
+      color: var(--color-cyan);
+    }
+  }
+}
+
+/* The pages of the place, and the buttons of the open one. */
+.tabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 32px;
+  padding: 17px var(--right) 0 var(--m);
+
+  & > .acts {
+    margin-left: auto;
+  }
+}
+.names {
+  display: flex;
+  gap: 30px;
+  color: var(--color-faint);
+  font-size: var(--text-xl);
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+
+  & a:hover {
+    color: var(--color-muted);
+  }
+  & a[aria-current] {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  & small {
+    color: var(--color-faint);
+    font-size: var(--text-lg);
+    line-height: 1; /* or the row gets higher once the number is there */
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+}
+
+/* A page -------------------------------------------------------------------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 36px;
+
+  /* Runs down to the window's edge. */
+  &.fill {
+    padding-bottom: 20px;
+  }
+  /* Exactly the window's height: the page scrolls inside itself. */
+  &.exact {
+    height: 100%;
+    min-height: 400px;
+  }
+  & > .about {
+    margin-bottom: 14px;
+    color: var(--color-muted);
+  }
+}
+.page-notice {
+  margin-bottom: 14px;
+}
+/* A page below a page: its own title, the way back, one line about it, its buttons. */
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 40px;
+  margin-bottom: 17px;
+  font-size: var(--text-sm);
+
+  /* A session is named after its first words, and those can be many. */
+  & h1 {
+    display: -webkit-box;
+    max-width: min(100%, 26em);
+    margin-right: 6px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-size: var(--text-xl);
+    line-height: calc(34 / 26);
+    letter-spacing: -0.02em;
+  }
+  & .sub {
+    flex: 1 1 200px;
+    min-width: 0;
+    margin-left: 16px;
+    color: var(--color-muted);
+  }
+  & .acts {
+    margin-left: auto;
+  }
+}
+
+/* A page with a city. The city, the signs and the page scroll together, the signs stop below the head. */
+.app.city-page {
+  --right: var(--in);
+  --sign: 44px;
+  display: block;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  scroll-padding-block: calc(var(--rail) + 74px) 12px;
+
+  &:has(> main > .corner > ul) {
+    scroll-padding-bottom: var(--cards);
+  }
+  & > .top {
+    margin-bottom: calc(-6px - var(--rail)); /* the city begins at the window's edge */
+  }
+  & > .signs {
+    position: sticky;
+    top: var(--rail);
+    padding-block: 10px 12px;
+    border-top: 2px solid var(--color-steel);
+
+    & li::before {
+      top: -10px;
+      height: 10px;
+    }
+    & :is(a, button) {
+      font-size: 17px;
+    }
+  }
+  & > main {
+    overflow: visible;
+    padding-top: 20px;
+  }
+  &.docked > .top {
+    position: sticky;
+    top: 0;
+  }
+  /* Up there only what is not part of the picture. The clock and, on Today, the field stand in it. */
+  &:not(.docked) > .top {
+    background: none;
+    pointer-events: none;
+
+    & > .city,
+    & :is(.clock, .day) {
+      display: none;
+    }
+    & .words > :is(.ask, .states) {
+      pointer-events: auto;
+    }
+    & .states {
+      margin: 0 -10px 0 auto;
+      padding: 4px 10px;
+      background: var(--color-bg);
+    }
+  }
+  &.home:not(.docked) > .top .ask {
+    display: none;
+  }
+}
+.hero {
+  display: none;
+
+  .city-page > & {
+    position: relative;
+    display: block;
+    min-height: calc(484px * var(--k) + 60px);
+    overflow-x: clip;
+  }
+}
+
+/* What stands over the page: solid, with an edge, never a shadow. */
+.floating {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--color-outline-2);
+  border-radius: 8px 0;
+  corner-shape: bevel;
+  background: var(--color-surface-1);
+}
+.corner {
+  --bar: 0px;
+  position: fixed;
+  right: var(--m);
+  bottom: calc(20px + var(--bar));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(400px, 100vw - 32px);
+  max-height: min(680px, 100dvh - 180px - var(--bar));
+
+  /* Above the field and buttons a page keeps at its foot. */
+  main:has(.dock) > & {
+    --bar: 64px;
+  }
+  /* With a message in it the bar is taller. */
+  main:has(.dock [role="alert"]) > & {
+    --bar: 182px;
+  }
+}
+/* Over the words about the day: they cover nothing you are reading or typing, and no control. */
+.messages {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 400px;
+  margin-left: -160px;
+  pointer-events: none;
+
+  & .floating {
+    flex-direction: row;
+    gap: 9px;
+    padding: 9px 16px;
+    text-align: left;
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+  }
+  & button:hover {
+    background: var(--color-surface-2);
+  }
+  & .mk {
+    margin-top: 4px;
+  }
+}
+
+/* Windows get smaller -------------------------------------------------------- */
+@media (max-width: 1365.98px) {
+  .words {
+    /* What is on now needs the room more. The window says the app's name too. */
+    & .name {
+      display: none;
+    }
+    & .ask {
+      flex-basis: 326px;
+    }
+  }
+}
+@media (max-width: 1179.98px) {
+  .app {
+    --m: 24px;
+  }
+  .words {
+    & .ask {
+      flex: 0 0 136px;
+      min-width: 0;
+
+      & span span {
+        display: none;
+      }
+
+      & > kbd {
+        display: none;
+      }
+    }
+    & .clock {
+      margin-left: 20px;
+    }
+  }
+  .states {
+    gap: 16px;
+    margin-left: 16px;
+  }
+  .signs ul {
+    gap: 8px;
+  }
+  .names {
+    gap: 24px;
+  }
+}
+/* A narrow browser window: the desktop app's is at least 940 wide. */
+@media (max-width: 939.98px) {
+  .words {
+    & .ask {
+      flex-basis: 126px;
+    }
+    & .clock {
+      margin-left: 12px;
+    }
+  }
+  .states {
+    gap: 10px;
+    margin-left: 10px;
+  }
+}
+@media (max-height: 719.98px) {
+  .app {
+    --rail: 66px;
+    --words: 32px;
+    --sign: 34px;
+  }
+  .top {
+    padding-top: 8px;
+  }
+  .signs :is(a, button) {
+    font-size: var(--text-sm);
+  }
+  .app.city-page {
+    --sign: 36px;
+
+    & > .signs {
+      padding-bottom: 8px;
+
+      & :is(a, button) {
+        font-size: var(--text-sm);
+      }
+    }
+    & > main {
+      padding-top: 14px;
+    }
+  }
+  .tabs {
+    padding-top: 12px;
+  }
+  .names {
+    font-size: var(--text-h);
+    line-height: 32px;
+  }
+  .app > main {
+    padding-top: 12px;
+  }
+  .head {
+    min-height: 32px;
+    margin-bottom: 12px;
+  }
+}
+
+/* Phone ---------------------------------------------------------------------- */
+@media (max-width: 819.98px) {
+  .app {
+    --m: 20px;
+    --foot: calc(62px + max(22px, env(safe-area-inset-bottom)));
+
+    & > main {
+      padding-top: 14px;
+    }
+  }
+  .top {
+    height: auto;
+    padding: 11px 20px 7px;
+  }
+  .words {
+    flex-wrap: wrap;
+    height: auto;
+
+    & .clock {
+      margin: 0 10px 0 0;
+    }
+    /* 44px to touch, without taking the room. */
+    & .cipher {
+      margin: -12px -20px -12px 0;
+      padding: 12px 20px;
+      outline-offset: -4px;
+    }
+    & .day > span {
+      max-width: 100%;
+    }
+  }
+  .states {
+    flex: 1 0 100%;
+    gap: 6px 18px;
+    margin: 0;
+
+    &:not(:empty) {
+      min-height: 32px;
+      margin-top: 4px;
+    }
+    & > .link {
+      margin-block: -12px;
+      padding-block: 12px;
+    }
+  }
+  /* The signs stand at the bottom, within reach of a thumb. */
+  .signs {
+    order: 1;
+    height: var(--foot);
+    padding: 10px 20px 0;
+    border-top: 2px solid var(--color-steel);
+
+    & ul {
+      gap: 6px;
+    }
+    & li::before {
+      inset: -10px 14px auto;
+      height: 10px;
+    }
+    & :is(a, button) {
+      height: 48px;
+      font-size: var(--text-xs);
+    }
+    & .needs {
+      position: absolute;
+      top: -7px;
+      right: -1px;
+    }
+  }
+  .tabs {
+    position: relative;
+    z-index: 1;
+    padding: 0 20px;
+  }
+  .names {
+    gap: 18px;
+    margin: -12px -20px -16px;
+    padding: 4px 20px 8px;
+    overflow-x: auto;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    font-size: 1.25rem;
+    line-height: 28px;
+
+    /* 44px to touch, and room for the focus ring. */
+    & > a {
+      padding-block: 8px;
+    }
+  }
+  .page {
+    padding-bottom: 28px;
+
+    &.fill {
+      padding-bottom: 14px;
+    }
+    & > .acts {
+      justify-content: flex-start;
+      margin-bottom: 14px;
+    }
+  }
+  .head {
+    & .sub {
+      flex-basis: 100%;
+      margin: 0;
+    }
+    & .acts {
+      flex: 1 0 100%;
+      justify-content: flex-start;
+      margin: 4px 0 0;
+    }
+  }
+  /* A mission's message at the top of it is higher here. */
+  .app > main:has(.sticky.top-0) {
+    scroll-padding-top: 100px;
+  }
+  .corner {
+    right: 16px;
+    bottom: calc(var(--foot) + 12px + var(--bar));
+
+    main:has(.exact .dock) > & {
+      --bar: 112px;
+    }
+    main:has(.exact .dock [role="alert"]) > & {
+      --bar: 260px;
+    }
+  }
+  .messages {
+    left: 16px;
+    width: calc(100vw - 32px);
+    margin: 0;
+  }
+
+  /* Today has the time in its picture, and Cipher in its field. Only what is true right now stands above them, until they have scrolled away. */
+  .app.city-page {
+    padding-bottom: var(--foot);
+    scroll-padding-block: 12px calc(var(--foot) + 12px);
+
+    & > .top {
+      margin: 0;
+      pointer-events: auto;
+    }
+    &:not(.docked) > .top {
+      &:not(:has(.states > *)) {
+        display: none;
+      }
+      & :is(.clock, .day, .cipher) {
+        display: none;
+      }
+    }
+    /* Over the page, not in it: the page would jump, and the track with it. */
+    &.docked > .top {
+      position: fixed;
+      inset: 0 0 auto;
+
+      &:has(.states > *) + .hero {
+        margin-top: 50px;
+      }
+    }
+    &:not(.docked) > .top .states {
+      margin: 0;
+      padding: 0;
+    }
+    & > .hero {
+      min-height: 0;
+    }
+    & > .signs {
+      position: fixed;
+      inset: auto 0 0;
+      padding-block: 10px 0;
+
+      & :is(a, button) {
+        font-size: var(--text-xs);
+      }
+    }
+  }
+  .app.menu-open > :is(main, .hero) {
+    display: none;
+  }
+  .all {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 20px 20px;
+
+    & section {
+      margin-bottom: 14px;
+    }
+    & h2 {
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    & ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 12px;
+    }
+    & li a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      border-top: 1px solid var(--color-outline);
+      font-weight: 500;
+
+      &[aria-current] {
+        color: var(--color-cyan);
+      }
+    }
+    & > p {
+      margin: 6px 0 14px;
+    }
+  }
+}

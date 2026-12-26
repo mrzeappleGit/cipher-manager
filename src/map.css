@@ -1,0 +1,581 @@
+/* The project map: the words over its city, the cables and the track of days, and the columns below. The rules are in DESIGN.md. */
+
+.map-city {
+  /* Wider than the window: it can be dragged. */
+  &.wider {
+    cursor: grab;
+    touch-action: pan-y;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+  & > .map-layer {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 0;
+  }
+  /* The houses for the keyboard and for screen readers. The mouse has the drawing. */
+  & [role="option"] {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+
+    &:focus-visible {
+      outline-offset: -1px;
+    }
+  }
+  & .board {
+    text-align: left;
+
+    & > small {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      font-weight: 400;
+    }
+    &.on {
+      border: 2px solid var(--color-cyan);
+      padding: 2.5px 8.5px 1.5px;
+      background: var(--color-surface-4);
+
+      & > span {
+        color: var(--color-cyan);
+      }
+    }
+    &.off:not(:hover) {
+      border-color: var(--color-outline);
+      color: var(--color-faint);
+
+      & > small {
+        color: var(--color-faint);
+      }
+      & > small > svg {
+        display: none;
+      }
+    }
+  }
+
+  /* Solid night behind the words, so a house that is dragged there ends at them. */
+  & > .map-words {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    width: var(--words);
+    height: var(--under);
+    background: var(--color-bg);
+
+    & > * {
+      position: absolute;
+      left: var(--m);
+      width: calc(var(--words) - var(--m) - 14px);
+    }
+  }
+  & .clock {
+    display: flex;
+    gap: 10px;
+    white-space: nowrap;
+
+    & > .on {
+      display: flex;
+      gap: 0.25em;
+      min-width: 0;
+    }
+    & time {
+      margin: 0;
+    }
+  }
+  & .names {
+    top: calc(11px + 95px * var(--k));
+    justify-content: space-between;
+    gap: 0;
+    font-size: max(22px, 32px * var(--k));
+    line-height: max(28px, 44px * var(--k));
+    letter-spacing: -0.025em;
+  }
+  & .map-search {
+    top: calc(11px + 155px * var(--k));
+    height: max(34px, 44px * var(--k));
+    min-height: 0;
+
+    & > input {
+      padding-inline: 14px;
+    }
+    & > span:not(.sr-only) {
+      align-self: center;
+      padding-right: 14px;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+      white-space: nowrap;
+    }
+  }
+  & .map-kinds {
+    top: calc(11px + 215px * var(--k));
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0;
+    font-size: var(--text-sm);
+    line-height: 24px;
+    white-space: nowrap;
+
+    & button {
+      min-height: 26px;
+
+      &::after {
+        inset: 0 -6px;
+      }
+    }
+    & small {
+      margin-left: 2px;
+      color: var(--color-faint);
+      font-size: var(--text-xs);
+    }
+    & [aria-pressed="true"] small {
+      color: inherit;
+    }
+  }
+  & > .map-count {
+    position: absolute;
+    z-index: 1;
+    top: 19px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+    white-space: nowrap;
+
+    & > span {
+      display: block;
+    }
+  }
+
+  /* Under the picture: how to use the track, and the size of the street. */
+  & > .map-hint {
+    position: absolute;
+    top: calc(var(--ground) + 30px);
+    left: var(--m);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+  }
+  & > .map-tools {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--ground) + 30px);
+    right: calc(var(--in) - 5px);
+    display: flex;
+    gap: 2px;
+
+    & .btn {
+      width: 28px;
+      min-height: 26px;
+    }
+  }
+}
+
+.house {
+  &.chosen .roof {
+    stroke: var(--color-cyan);
+    stroke-width: 2.5;
+  }
+  /* It doesn't match, but it keeps its place. */
+  &.off {
+    opacity: 0.32;
+  }
+}
+/* The posts of all cables stand behind the houses. */
+.map-city .mast {
+  stroke: var(--color-outline-2);
+  stroke-width: 2;
+}
+.map-city .behind {
+  fill: var(--color-bg);
+}
+.cables {
+  fill: none;
+  stroke: var(--color-outline-2);
+  stroke-width: 1.5;
+
+  & .knob {
+    fill: #7b8fa8;
+    stroke: none;
+  }
+  &.lit-up {
+    stroke: var(--color-cyan);
+    stroke-width: 2;
+
+    & .knob {
+      fill: var(--color-cyan);
+    }
+  }
+}
+.city .ticks {
+  stroke: var(--color-outline-2);
+  stroke-width: 2;
+}
+
+/* The track is time. The slider lies over it for the keyboard; a press picks the nearest moment. */
+.map-time {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  cursor: pointer;
+  touch-action: none;
+
+  & > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    opacity: 0;
+    outline: none; /* the ring is on the train */
+    pointer-events: none;
+  }
+  & > .nose {
+    position: absolute;
+  }
+  &:has(input:focus-visible) > .nose {
+    outline: 2px solid var(--color-cyan);
+  }
+  & > div {
+    position: absolute;
+    left: 0;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+    white-space: nowrap;
+
+    & > span {
+      position: absolute;
+    }
+    & > .at {
+      color: var(--color-cyan);
+      font-weight: 600;
+    }
+  }
+  & > button {
+    position: absolute;
+    padding: 4px 8px;
+    color: var(--color-cyan);
+    font-size: var(--text-sm);
+    line-height: 21px;
+    font-weight: 600;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* Below the city: the chosen project, its work, what it is linked with. */
+.map {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 520fr) minmax(150px, 150fr) minmax(0, 570fr);
+  column-gap: 52px;
+
+  & > div {
+    position: relative;
+    min-width: 0;
+    padding-bottom: 28px;
+
+    & + div::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -28px;
+      width: 2px;
+      background: #1b1f2b;
+    }
+  }
+  & > .work {
+    margin-inline: -4px 4px;
+  }
+  & .group-head {
+    min-height: 32px;
+    margin-top: -4px;
+    margin-bottom: 4px;
+    padding-bottom: 0;
+    border: 0;
+  }
+  & > .chosen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 34px;
+
+    & h2.selectable {
+      margin: -4px 0 0 -2px;
+      font-size: 2.875rem;
+      line-height: calc(50 / 46);
+      letter-spacing: -0.035em;
+      overflow-wrap: anywhere;
+
+      &.long {
+        font-size: 2rem;
+        line-height: calc(36 / 32);
+      }
+    }
+    & .where {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+
+      /* A select that says what it does: the name of the chosen project already stands over it. */
+      & > .go {
+        position: relative;
+        flex: none;
+        padding: 3px 11px;
+        border: 1.5px solid var(--color-outline-2);
+        border-radius: 7px 0;
+        corner-shape: bevel;
+        color: var(--color-text);
+        font-size: var(--text-xs);
+        font-weight: 500;
+
+        &::after {
+          content: "";
+          display: inline-block;
+          width: 6px;
+          height: 6px;
+          margin: 0 1px 3px 9px;
+          border: solid var(--color-muted);
+          border-width: 0 1.5px 1.5px 0;
+          transform: rotate(45deg);
+        }
+        &:hover {
+          border-color: var(--color-muted);
+          background: var(--color-surface-2);
+        }
+        &:has(select:focus-visible) {
+          outline: 2px solid var(--color-cyan);
+          outline-offset: 2px;
+        }
+      }
+      & select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        opacity: 0;
+        outline: none; /* the ring is on its words */
+        cursor: pointer;
+      }
+    }
+    & .acts-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 24px;
+      margin-top: 18px;
+    }
+  }
+  /* The rows of the other two columns: a hairline over each. */
+  & .line {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    border-top: 1px solid var(--color-outline);
+    list-style: none;
+
+    & > .num {
+      margin-left: auto;
+      color: var(--color-muted);
+    }
+    & > svg {
+      flex: none;
+      width: 7px;
+      height: 12px;
+      margin-left: 12px;
+      fill: none;
+      stroke: var(--color-outline-2);
+      stroke-width: 1.5;
+    }
+    &:hover {
+      background: var(--color-surface-2);
+    }
+    [open] > & > svg {
+      transform: rotate(90deg);
+    }
+  }
+  & .work details > ul {
+    padding-bottom: 8px;
+    font-size: var(--text-sm);
+  }
+  & .links {
+    & .group-head .right {
+      flex-wrap: wrap;
+      gap: 0 24px;
+      font-size: var(--text-sm);
+    }
+    & .more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 24px;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+    }
+  }
+}
+.map-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 22px;
+  margin-top: 8px;
+  color: var(--color-muted);
+
+  & .needs {
+    margin-right: 8px;
+  }
+}
+.map-lead {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+
+  &.after {
+    margin-top: 20px;
+  }
+
+  & > .about {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+  }
+  & > h3 {
+    margin-top: -4px;
+    font-size: 1.25rem;
+    line-height: calc(27 / 20);
+    font-weight: 500;
+    text-wrap: pretty;
+
+    &.long {
+      font-size: var(--text-base);
+      line-height: 1.45;
+    }
+  }
+}
+/* A handoff: its name and state open what is known about it. */
+.map-entry {
+  border-top: 1px solid var(--color-outline);
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+
+  & > summary {
+    padding-block: 8px;
+    list-style-position: outside;
+  }
+  & .title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  &[open] .title {
+    display: block;
+  }
+}
+.map-links > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 184px 58px;
+  align-items: baseline;
+  column-gap: 12px;
+  padding-block: 8.5px;
+  border-top: 1px solid var(--color-outline);
+
+  & > button {
+    justify-self: start;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  & > p {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+
+    & > small {
+      font-size: var(--text-xs);
+    }
+  }
+  & > div {
+    font-size: var(--text-sm);
+    text-align: right;
+  }
+  & > .why {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    text-align: left;
+  }
+}
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 22px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .cables {
+    width: 40px;
+    height: 10px;
+  }
+}
+.map-only {
+  padding-block: 10px;
+}
+
+@media (max-width: 1179.98px) {
+  .map {
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 48px;
+
+    & > .chosen {
+      grid-row: span 2;
+
+      & h2.selectable {
+        font-size: 2.125rem;
+        line-height: calc(38 / 34);
+      }
+    }
+    & > .work {
+      margin: 0;
+    }
+    & > div + div::before {
+      left: -24px;
+    }
+  }
+  .map .links .group-head {
+    flex-wrap: wrap;
+    gap: 0 14px;
+
+    & .right {
+      gap: 0 14px;
+    }
+  }
+  .map-links > li {
+    grid-template-columns: minmax(0, 1fr) 150px 58px;
+  }
+}
+@media (max-width: 819.98px) {
+  .map {
+    display: block;
+
+    & > div + div::before {
+      content: none;
+    }
+  }
+}

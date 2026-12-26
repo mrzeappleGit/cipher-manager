@@ -1,0 +1,551 @@
+/* One project: its building at the left, one window for every session, and beside it the work and the list. */
+.house-one {
+  & .wall {
+    fill: var(--color-surface-1);
+  }
+  & .trim {
+    stroke: #1b1f2b;
+    stroke-width: 2;
+  }
+  & .roof {
+    stroke: var(--color-edge);
+    stroke-width: 2.5;
+  }
+  & .dark {
+    fill: var(--color-outline);
+  }
+  & .blinds {
+    fill: var(--color-surface-1);
+    opacity: 0.6;
+  }
+  & .bars {
+    stroke: var(--color-surface-1);
+    stroke-width: 2;
+  }
+  &.away {
+    --light: var(--color-away);
+  }
+  & .newest {
+    --light: var(--color-cyan);
+  }
+  & .frame {
+    stroke: var(--color-cyan);
+    stroke-width: 2;
+    pointer-events: none;
+
+    &.over {
+      stroke: var(--color-text);
+    }
+  }
+  & rect {
+    fill: transparent;
+    cursor: pointer;
+  }
+}
+.project-page {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0 48px;
+  margin-top: 4px;
+
+  /* The building stays while a long list scrolls by: a tall one once its door is in sight. */
+  & > .building {
+    position: sticky;
+    top: min(0px, 100dvh - 170px - var(--high));
+  }
+}
+.building {
+  /* The street runs across the page, behind whatever stands beside the building. */
+  & > .ground {
+    position: absolute;
+    top: 100%;
+    left: calc(-1 * var(--m));
+    width: calc(100vw - var(--scrollbar));
+    height: 2px;
+    margin-top: -1px;
+    background: var(--color-edge);
+    pointer-events: none;
+  }
+  & > .facts-board {
+    position: absolute;
+    top: 14px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 19px;
+    white-space: nowrap;
+
+    & > :first-child {
+      margin-bottom: 2px;
+      color: var(--color-text);
+      font-size: var(--text-lg);
+      line-height: 21px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+  }
+}
+.project-text {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+
+  /* Hides the street as far as the window goes. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--in)) 0 -20px;
+    z-index: -1;
+    background: var(--color-bg);
+  }
+
+  /* "Review handoff" stands close to the button before it, but not where it is the first one. */
+  & .lead :first-child > .btn {
+    margin-left: 0 !important;
+  }
+  & .lead > .next:not(.long, .text) {
+    font-size: 1.75rem;
+    line-height: calc(35 / 28);
+  }
+}
+.project-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 306px;
+  align-items: start;
+  gap: 24px 50px;
+  margin: -6px 0 16px;
+  overflow-wrap: anywhere;
+
+  /* Without a private history nothing is in it. */
+  &:not(:has(button, a, p, input)) {
+    display: none;
+  }
+
+  & > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+
+    &:empty {
+      display: none;
+    }
+  }
+  & .group-head {
+    min-height: 24px;
+    margin-bottom: 4px;
+    padding-bottom: 0;
+  }
+  & .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    font-size: var(--text-sm);
+
+    &:empty {
+      display: none;
+    }
+  }
+  /* A line of other work: what it is, under it where from, when, and its state. */
+  & .slim {
+    position: relative;
+    display: block;
+    min-height: 0;
+    padding-block: 2px 5px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 19px;
+
+    & > b {
+      display: block;
+      overflow: hidden;
+      color: var(--color-text);
+      font-size: var(--text-sm);
+      line-height: 20px;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & > span {
+      display: block;
+      padding-right: 20px;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: 11px;
+      width: 7px;
+      height: 7px;
+      border: solid var(--color-muted);
+      border-width: 1.5px 1.5px 0 0;
+      rotate: 45deg;
+    }
+    details[open] > & {
+      &::after {
+        bottom: 13px;
+        rotate: 135deg;
+      }
+      & > b {
+        white-space: normal;
+      }
+    }
+  }
+}
+.ask-private {
+  font-size: var(--text-sm);
+
+  & > .field-box {
+    max-width: 640px;
+
+    & > span {
+      align-self: center;
+      padding-right: 14px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+    }
+    & > input:placeholder-shown {
+      text-overflow: ellipsis;
+    }
+    & > input::placeholder {
+      color: var(--color-muted);
+    }
+    & > button {
+      width: auto;
+      padding-inline: 16px;
+      border-left: 1px solid var(--color-outline);
+      font-weight: 500;
+    }
+  }
+}
+.panels > section {
+  margin-bottom: 30px;
+}
+.sessions {
+  & > .top-line {
+    position: relative; /* in front of the table pulled up onto its line */
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    padding-top: 16px;
+    font-size: var(--text-sm);
+
+    & > .sums {
+      display: none;
+      flex-basis: 100%;
+      gap: 2px 20px;
+      color: var(--color-muted);
+
+      & b {
+        color: var(--color-text);
+      }
+    }
+  }
+  & .tbl {
+    table-layout: fixed;
+    width: 100%;
+    margin: -40px 0 0;
+    font-size: var(--text-xs);
+    line-height: 20px;
+
+    & th {
+      padding: 0 0 6px 12px;
+      vertical-align: bottom;
+
+      & b {
+        display: block;
+        color: var(--color-text);
+        font-size: var(--text-sm);
+        font-weight: 500;
+      }
+    }
+    & td {
+      height: 56px;
+      padding: 7px 0 7px 12px;
+      vertical-align: top;
+      color: var(--color-muted);
+    }
+    & :is(th, td).pane {
+      width: 32px;
+    }
+    & td.pane {
+      padding-top: 15px;
+    }
+    & :is(th, td):last-child {
+      padding-right: 12px;
+    }
+    & .at-models {
+      width: 217px;
+    }
+    & .at-messages {
+      width: 77px;
+    }
+    & .at-size {
+      width: 67px;
+    }
+    & .at-tokens {
+      width: 58px;
+    }
+    & .at-started {
+      width: 110px;
+    }
+    & .row-link {
+      color: var(--color-text);
+      font-size: var(--text-sm);
+      font-weight: 500;
+    }
+    & a.row-link:focus-visible {
+      outline: 0;
+
+      &::after {
+        outline: 2px solid var(--color-cyan);
+        outline-offset: -2px;
+      }
+    }
+    & .two-lines {
+      max-height: 40px;
+      overflow: hidden;
+    }
+    & .how {
+      display: none;
+    }
+    & .again {
+      position: relative;
+      display: inline-block;
+      margin-block: -6px -7px;
+      padding-block: 6px 7px;
+      color: var(--color-text);
+    }
+    /* Lines on the cells: what a row draws in ::after counts as one more column. */
+    & tr::after {
+      content: none;
+    }
+    & tr + tr td {
+      border-top: 1px solid var(--color-outline);
+    }
+    & tr.over {
+      background: var(--color-surface-2);
+    }
+    /* The frame of the newest window, round its row. */
+    & tr.newest {
+      isolation: isolate;
+      background: none;
+
+      & > .pane::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 2px solid var(--color-cyan);
+        border-radius: 10px 0;
+        corner-shape: bevel;
+        background: var(--color-surface-4);
+      }
+      /* Outside the frame, which has the same colour. */
+      & a.row-link:focus-visible::after {
+        outline-offset: 3px;
+      }
+      & + tr td {
+        border-top-color: transparent;
+      }
+    }
+  }
+}
+@container (max-width: 739.98px) {
+  .project-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 859.98px) {
+  .sessions {
+    & > .top-line > .sums {
+      display: flex;
+    }
+    & .tbl {
+      margin-top: 0;
+
+      & .wide {
+        display: none;
+      }
+      & th b {
+        display: none;
+      }
+      & th::first-letter {
+        text-transform: uppercase;
+      }
+      & .how {
+        display: block;
+      }
+    }
+  }
+}
+@media (max-width: 1179.98px) {
+  .project-page {
+    gap: 0 28px;
+  }
+}
+@media (max-width: 819.98px) {
+  .project-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+
+    & > .building {
+      position: relative;
+      top: 0;
+    }
+  }
+  .sessions > .top-line > .sums {
+    gap: 2px 14px;
+    padding-bottom: 6px;
+    font-size: var(--text-xs);
+  }
+  .sessions .tbl {
+    & thead {
+      display: none;
+    }
+    & .pane {
+      padding-left: 10px;
+    }
+    & td:last-child {
+      width: 76px;
+      padding: 0;
+      vertical-align: middle;
+    }
+    & .again {
+      margin: 0;
+      padding: 14px 12px;
+    }
+  }
+}
+
+/* The list. Lines on the first cell: what a row draws in ::after counts as one more column when the widths are fixed. */
+.tbl.group-table {
+  & tr::after {
+    content: none;
+  }
+  & tbody tr:not(:last-child) > :first-child::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    border-bottom: 1px solid var(--color-outline);
+  }
+}
+.lit-windows {
+  flex: none;
+  --light: var(--color-away);
+}
+/* All buildings of a row on one street, what they are below it. */
+.house-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+
+  & > li {
+    position: relative;
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    padding-bottom: 28px;
+
+    & > .city {
+      align-self: end;
+      margin: var(--top) 0 0 8px;
+      --light: var(--color-away);
+    }
+    & > div {
+      padding: 10px 20px 0 8px;
+      border-top: 2px solid var(--color-edge);
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 20px;
+    }
+    & .row-link {
+      color: var(--color-text);
+      font-size: var(--text-base);
+    }
+    &:is(:hover, :focus-within) > .city {
+      --light: var(--color-cyan);
+    }
+  }
+}
+/* On the phone: a window onto the street, and what stands in its middle in words. */
+.phone-street {
+  margin-bottom: 14px;
+
+  & > .picture {
+    margin: 0 calc(-1 * var(--m)) 8px;
+    overflow: hidden;
+  }
+  & path.chosen {
+    stroke: var(--color-cyan);
+    stroke-width: 2.6;
+  }
+  & .poles.own {
+    stroke: var(--color-cyan);
+  }
+  & .board.own {
+    border-color: var(--color-cyan);
+    background: var(--color-surface-4);
+    color: var(--color-cyan);
+  }
+  /* More to hit than the board. */
+  & button.board {
+    text-align: left;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -9px 0;
+    }
+  }
+  & h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 6px 0 3px -1px;
+    outline: 0;
+    font-size: 1.875rem;
+    line-height: calc(36 / 30);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  & h2.long {
+    font-size: 1.375rem;
+    line-height: calc(28 / 22);
+  }
+  & > .what {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 22px;
+
+    & > a {
+      flex: none;
+      min-width: 134px;
+    }
+  }
+}
+@media (max-width: 819.98px) {
+  .house-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & > li > div {
+      padding-right: 4px;
+    }
+  }
+  /* Two lines of links, each with room for a finger. */
+  .project-work .more {
+    row-gap: 24px;
+  }
+  .project-list .tbl td {
+    height: 58px;
+  }
+}
+/* What is chosen in the menu "View" of the list on the phone. */
+.menu > button[aria-pressed="true"] {
+  color: var(--color-cyan);
+}

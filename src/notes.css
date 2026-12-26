@@ -1,0 +1,1136 @@
+/* Knowledge, Bookmarks, Daily recaps, Recall history, Search, one session, and the two pages of the conversation. */
+
+/* The dark line between two columns, down to the window's edge. */
+.note-wall {
+  width: 2px;
+  background: #1b1f2b;
+}
+.notes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+
+  & > h2 {
+    white-space: nowrap;
+  }
+  & > .link {
+    flex: none;
+    font-size: var(--text-xs);
+  }
+  & small {
+    margin-left: 4px;
+    color: var(--color-faint);
+    font-size: var(--text-base);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+}
+
+/* Knowledge ------------------------------------------------------------------ */
+.notes-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+
+  & > .link {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+
+    &:hover {
+      color: var(--color-text);
+    }
+    &:is([aria-pressed="true"], [aria-current]) {
+      color: var(--color-cyan);
+      text-decoration-color: var(--color-cyan);
+    }
+  }
+}
+/* Columns side by side scroll each by itself, with the scrollbar in the space beside them. */
+.knowledge :is(.notes-list, .note-open, .note-links),
+.bookmarks > :is(.bm-own, .bm-brave) {
+  position: relative; /* words only for screen readers must not make the page longer */
+  min-width: 0;
+  margin: 0 -20px 0 -12px;
+  padding: 0 10px 28px 12px;
+  overflow: hidden auto;
+  scroll-padding-block: 12px;
+  scrollbar-gutter: stable;
+  outline: 0;
+}
+/* The list, the open note, what links to it. */
+.knowledge {
+  --list: clamp(290px, 35% - 140px, 520px);
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / var(--list) 52px minmax(0, 1fr);
+  min-height: 0;
+  margin: -7px 0 -20px;
+
+  &:has(.note-links) {
+    grid-template-columns: var(--list) 52px minmax(0, 1fr) 52px clamp(230px, 35% - 200px, 460px);
+  }
+  & > .note-part {
+    display: contents;
+  }
+  & .note-wall {
+    margin: 12px 0 0 25px;
+  }
+  & :is(.notes-list, .note-links) {
+    padding-top: 14px;
+  }
+}
+.notes-list {
+  & .hint {
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+
+    &:empty {
+      display: none;
+    }
+  }
+  & .field {
+    margin: 14px 0 4px;
+  }
+  & h3 {
+    margin-top: 16px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+  & .rest {
+    margin-top: 8px;
+    font-size: var(--text-sm);
+  }
+  & .folder {
+    border-top: 1px solid var(--color-outline);
+
+    & > details > summary {
+      min-height: var(--row);
+      padding-block: 9px;
+
+      & > b {
+        font-weight: 500;
+      }
+      & > span {
+        color: var(--color-faint);
+        font-size: var(--text-xs);
+      }
+    }
+    & ul {
+      padding-left: 14px;
+    }
+  }
+  & ul > :first-child:is(.note-row, .folder) {
+    border-top-color: transparent;
+  }
+}
+.notes-inbox {
+  & li {
+    padding: 10px 0 16px;
+
+    & + li {
+      padding-top: 14px;
+      border-top: 1px solid var(--color-outline);
+    }
+    & > b {
+      display: block;
+      line-height: 21px;
+      font-weight: 500;
+    }
+    & > small {
+      display: block;
+      margin-top: 1px;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+    }
+    & > div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 9px;
+
+      & > .link {
+        margin-left: auto;
+        color: var(--color-muted);
+        font-size: var(--text-xs);
+
+        &:hover {
+          color: var(--color-text);
+        }
+        &[aria-current] {
+          color: var(--color-cyan);
+        }
+      }
+    }
+  }
+}
+/* The lesser of two buttons. */
+.btn.no:not(:hover, :disabled, [aria-disabled="true"]) {
+  border-color: var(--color-edge);
+  color: var(--color-muted);
+}
+.note-row {
+  position: relative;
+  border-top: 1px solid var(--color-outline);
+
+  & > button:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+    padding: 8px 8px 9px;
+    color: var(--color-faint);
+    font-size: var(--text-xs);
+    line-height: 18px;
+    text-align: left;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-2);
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+    & > b {
+      grid-column: 1 / -1;
+      color: var(--color-text);
+      font-size: var(--text-base);
+      line-height: 21px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+    & > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &[aria-current] > b {
+      color: var(--color-cyan);
+      font-weight: 600;
+    }
+  }
+  &.more > button:first-child > b {
+    padding-right: 28px;
+  }
+  & > .btn {
+    position: absolute;
+    top: 3px;
+    right: -8px;
+  }
+}
+
+.note-open {
+  /* Instead of a note: on the line of the words in the list beside it. */
+  & > :is(p, .notice):first-child {
+    margin-top: 34px;
+  }
+  & > h2 {
+    outline: 0;
+    font-size: 2.125rem;
+    line-height: calc(40 / 34);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  & > .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 20px;
+    min-height: 32px;
+    margin: 8px 0 16px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+
+    & > span:not(.does) {
+      overflow-wrap: anywhere;
+    }
+    & > .does {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 20px;
+      margin-left: auto;
+      color: var(--color-text);
+
+      & > .btn + .btn {
+        margin-left: -12px;
+      }
+    }
+  }
+  /* About 66 letters to a line. */
+  & > .text {
+    max-width: 660px;
+    font-size: var(--text-lg);
+
+    & .fields {
+      margin-top: 32px;
+      padding-top: 12px;
+      border-top: 1px solid var(--color-outline);
+      color: var(--color-faint);
+      font-size: var(--text-xs);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    & > .why {
+      margin-bottom: 14px;
+      color: var(--color-muted);
+      font-size: var(--text-base);
+    }
+  }
+  & .reading {
+    line-height: 29px;
+
+    & > :is(h1, h2, h3, h4, p, ul, ol, blockquote, hr) {
+      max-width: none;
+    }
+    & :is(h1, h2) {
+      margin: 20px 0 0;
+      font-size: 1.25rem;
+    }
+    & :is(h3, h4) {
+      margin: 16px 0 0;
+    }
+    & :is(ul, ol) {
+      padding-left: 28px;
+      list-style-position: outside;
+    }
+    & ul {
+      list-style: none;
+    }
+    & ul > li {
+      position: relative;
+
+      &:not(:has(> input))::before {
+        content: "";
+        position: absolute;
+        top: 12px;
+        left: -25px;
+        width: 6px;
+        height: 6px;
+        background: var(--color-outline-2);
+      }
+      & > input {
+        position: absolute;
+        top: 6px;
+        left: -28px;
+        margin: 0;
+      }
+    }
+    & li > :is(ul, ol) {
+      margin-bottom: 0;
+    }
+    & :is(pre, table) {
+      font-size: var(--text-base);
+      line-height: 1.5;
+    }
+    & pre {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+.note-links {
+  font-size: var(--text-sm);
+  line-height: 21px;
+
+  & .from {
+    display: block;
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+    padding: 14px 8px 0;
+    color: var(--color-muted);
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    @media (hover: hover) {
+      &:hover > b {
+        text-decoration: underline 1px var(--color-cyan);
+        text-underline-offset: 4px;
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+    & > :is(b, small, span) {
+      display: block;
+    }
+    & > b {
+      color: var(--color-text);
+      font-size: var(--text-base);
+      font-weight: 500;
+    }
+    & > small {
+      margin-bottom: 5px;
+      color: var(--color-faint);
+      font-size: var(--text-xs);
+      line-height: 18px;
+    }
+    & em {
+      color: var(--color-text);
+      font-style: normal;
+    }
+  }
+  & .sources > li {
+    padding-top: 10px;
+    color: var(--color-muted);
+
+    & > .link {
+      color: var(--color-text);
+    }
+  }
+}
+
+/* Bookmarks ------------------------------------------------------------------- */
+.bookmarks {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 52px clamp(240px, 22%, 420px);
+  min-height: 0;
+  margin-bottom: -20px;
+
+  & > .note-wall {
+    margin-left: 25px;
+  }
+  & > .bm-own {
+    padding-top: 3px;
+  }
+  & .bm-brave .row {
+    gap: 8px;
+
+    &:is(summary)::before {
+      content: "";
+      flex: none;
+      width: 6px;
+      height: 8px;
+      background: var(--color-muted);
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+    details[open] > &:is(summary)::before {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+/* Daily recaps ---------------------------------------------------------------- */
+.daily > li {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  column-gap: 26px;
+  padding-block: 22px;
+  border-top: 1px solid var(--color-outline);
+
+  & > .day {
+    font-size: var(--text-sm);
+    line-height: 21px;
+
+    & > h2 {
+      font-size: 1.25rem;
+      line-height: 26px;
+    }
+    & > p {
+      margin-top: 8px;
+      color: var(--color-muted);
+      text-wrap: balance;
+
+      & > b {
+        color: var(--color-text);
+        font-size: var(--text-lg);
+      }
+    }
+  }
+  & > :is(.done, .told) {
+    grid-row: 1;
+    padding-left: 25px;
+    border-left: 2px solid #1b1f2b;
+  }
+  & > .told {
+    grid-column: 3;
+    font-size: var(--text-sm);
+
+    & > .reading {
+      margin-bottom: 12px;
+      line-height: 23px;
+    }
+  }
+  /* Side by side where there is room for two. */
+  & > .done {
+    grid-column: 2;
+    columns: 400px auto;
+    column-gap: 52px;
+
+    & > li {
+      display: grid;
+      grid-template-columns: fit-content(calc(100% - 150px)) 1fr auto;
+      align-items: baseline;
+      column-gap: 8px;
+      padding-bottom: 16px;
+      break-inside: avoid;
+      color: var(--color-faint);
+      font-size: var(--text-xs);
+
+      & > h3 {
+        color: var(--color-text);
+        font-size: var(--text-base);
+        overflow-wrap: anywhere;
+      }
+      & > span {
+        white-space: nowrap;
+      }
+      & > ul {
+        grid-column: 1 / -1;
+        margin-top: 1px;
+        color: var(--color-muted);
+        font-size: var(--text-base);
+        line-height: 21px;
+      }
+      & > .link {
+        grid-column: 1 / -1;
+        justify-self: start;
+        color: var(--color-muted);
+      }
+    }
+    & > li:last-child {
+      padding-bottom: 0;
+    }
+    & a {
+      display: block;
+      width: calc(100% + 16px);
+      margin-inline: -8px;
+      padding: 3px 8px;
+      overflow-wrap: anywhere;
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-surface-2);
+          color: var(--color-text);
+        }
+      }
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+}
+
+/* The same columns on every day, also on one without a summary. */
+.daily:has(.told) > li {
+  grid-template-columns: 176px minmax(0, 1fr) clamp(300px, 30%, 520px);
+}
+
+/* Recall history and Search ----------------------------------------------------- */
+/* One row under the other, a thin line between. */
+.hits > li + li {
+  border-top: 1px solid var(--color-outline);
+}
+.field-box.ask-field {
+  min-height: 60px;
+  margin: 2px 0 26px;
+
+  & > input {
+    padding-inline: 20px;
+    font-size: 1.25rem;
+    text-overflow: ellipsis;
+  }
+  & > button {
+    width: 52px;
+
+    &[type="submit"] {
+      width: auto;
+      padding-inline: 24px;
+      font-weight: 500;
+    }
+  }
+}
+.ask-examples {
+  & > h2 {
+    color: var(--color-muted);
+    font-size: var(--text-base);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  & > ul {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 52px;
+    margin-top: 14px;
+  }
+  & > ul > li {
+    position: relative;
+
+    & + li::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -27px;
+      width: 2px;
+      background: #1b1f2b;
+    }
+    & > button {
+      width: 100%;
+      padding-block: 10px 14px;
+      font-size: 1.25rem;
+      line-height: 28px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-align: left;
+      text-wrap: balance;
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration: underline 1px var(--color-cyan);
+          text-underline-offset: 5px;
+        }
+      }
+    }
+  }
+}
+/* The answer, and beside it what it comes from. */
+.recalled {
+  & > .sources {
+    container-type: inline-size;
+
+    & > * + * {
+      margin-top: 32px;
+    }
+  }
+  & > .answer {
+    & .reading {
+      padding-top: 6px;
+      font-size: var(--text-lg);
+      line-height: 29px;
+
+      & > :is(p, ul, ol, h1, h2, h3, h4) {
+        max-width: 660px;
+      }
+    }
+  }
+}
+@media (min-width: 1180px) {
+  .recalled:has(> .answer):has(> .sources) {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    column-gap: 27px;
+
+    & > .answer {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: calc(100dvh - 170px);
+      margin-left: -12px;
+      padding: 0 16px 20px 12px;
+      overflow-y: auto;
+    }
+    & > .sources {
+      padding-left: 25px;
+      border-left: 2px solid #1b1f2b;
+    }
+  }
+}
+@media (max-width: 1179.98px) {
+  .recalled > .answer + .sources {
+    margin-top: 32px;
+  }
+}
+
+/* One session ----------------------------------------------------------------- */
+/* What you asked, and beside it the whole conversation. */
+.session-page {
+  display: grid;
+  grid-template-columns: clamp(240px, 24%, 420px) minmax(0, 1fr);
+  column-gap: 27px;
+}
+.session-find {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: calc(100dvh - 150px);
+  margin-left: -12px;
+  padding: 2px 10px 20px 12px;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+
+  & > h2 {
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+  }
+  & button {
+    display: block;
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+    padding: 8px 8px 9px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 20px;
+    text-align: left;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-2);
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+    & > span {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow-wrap: anywhere;
+
+      & > b {
+        color: var(--color-text);
+      }
+    }
+    & > small {
+      color: var(--color-faint);
+      font-size: var(--text-xs);
+    }
+    &[aria-current] > span {
+      color: var(--color-cyan);
+    }
+  }
+  & li + li {
+    border-top: 1px solid var(--color-outline);
+  }
+}
+.transcript {
+  padding: 2px 0 20px 25px;
+  border-left: 2px solid #1b1f2b;
+
+  & > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 24px;
+    padding-block: 3px;
+    outline: 0;
+    scroll-margin-top: 14px;
+  }
+  & > .day {
+    display: block;
+    padding-top: 14px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  & > .starts {
+    margin-top: 12px;
+  }
+  & > .yours {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-outline);
+  }
+  & > li:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  & .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    color: var(--color-faint);
+    font-size: var(--text-xs);
+    line-height: 20px;
+
+    & > b {
+      color: var(--color-text);
+      font-size: var(--text-base);
+      font-weight: 500;
+    }
+    & > time {
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    & > time ~ span {
+      flex-basis: 100%;
+    }
+  }
+  /* You are here, on the line beside the conversation. */
+  & > [aria-current] {
+    & time {
+      color: var(--color-cyan);
+    }
+    & > svg {
+      position: absolute;
+      top: 6px;
+      left: -34px;
+      width: 17px;
+      height: 17px;
+      background: var(--color-bg);
+    }
+    &.yours > svg {
+      top: 21px;
+    }
+  }
+  & .said {
+    max-width: 760px;
+    min-width: 0;
+    line-height: 25px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Ask Cipher and Ask about my work ------------------------------------------- */
+/* What was said above, the field below, in the hand of the dialog (field.css). */
+.converse {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  & > .overflow-y-auto {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 2px 0 24px;
+
+    /* The scrollbar, 10px, stands outside the page's right line. */
+    @media (hover: hover) {
+      margin-right: -14px;
+      padding-right: 4px;
+      scrollbar-gutter: stable;
+    }
+  }
+  /* Nothing said yet: what you could say, large, and the field right below it. */
+  &:has(> .overflow-y-auto > ul, .ready.large) > .overflow-y-auto {
+    flex: 0 1 auto;
+    padding-block: 0;
+  }
+  & > .overflow-y-auto > ul .row,
+  & .ready.large > button {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--color-outline);
+    border-radius: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: calc(34 / 26);
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  & > .overflow-y-auto > ul > li:last-child .row,
+  & .ready.large > button:last-child {
+    border-bottom: 0;
+  }
+  & > .dock {
+    flex: none;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-outline);
+
+    &:has(.ready.large) {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+  & .ready.large {
+    margin-bottom: 16px;
+  }
+
+  /* What you said on the left, and beside it what Cipher did and answered. */
+  & .thread {
+    --said: clamp(240px, 32%, 560px);
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: var(--said) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 54px;
+    background: linear-gradient(#1b1f2b, #1b1f2b) calc(var(--said) + 26px) 0 / 2px 100% no-repeat;
+    line-height: 25px;
+
+    & > * {
+      grid-column: 2;
+      min-width: 0;
+      max-width: 760px;
+    }
+    & > .you {
+      grid-column: 1;
+    }
+    & > .you:first-child + * {
+      margin-top: 0;
+    }
+    & > .you:not(:first-child),
+    & > .you:not(:first-child) + * {
+      max-width: none;
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--color-outline);
+    }
+    & > .says {
+      color: var(--color-muted);
+
+      & > * {
+        max-width: 760px;
+      }
+      & > .sr-only + * {
+        margin-top: 0;
+      }
+    }
+    & .did {
+      color: var(--color-faint);
+      font: 400 var(--text-xs) / 25px var(--font-mono);
+    }
+  }
+  & .wants {
+    padding-bottom: 6px;
+
+    & > p {
+      font-size: 34px;
+      line-height: 40px;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+
+      &:is(.long, .longest) {
+        font-size: var(--text-xl);
+        line-height: calc(34 / 26);
+        letter-spacing: -0.02em;
+      }
+    }
+    & .btn {
+      min-width: 104px;
+      min-height: 44px;
+    }
+  }
+
+  & .ready:not(.large) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 24px;
+    margin-bottom: 12px;
+
+    & > button {
+      min-height: 28px;
+      color: var(--color-muted);
+
+      &[aria-pressed="true"] {
+        color: var(--color-cyan);
+      }
+    }
+  }
+  & .ready > button:hover:not([aria-disabled="true"]),
+  & > .overflow-y-auto > ul .row:hover {
+    color: var(--color-cyan);
+  }
+  & form:not(.field-box) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 16px;
+  }
+  & .note {
+    margin-top: 10px;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+}
+/* This foot is taller than the one of a chat. */
+main:has(.converse.work) > .corner {
+  --bar: 200px;
+}
+
+/* Two columns: what links to the note stands under it, and the two scroll as one. */
+@media (max-width: 1179.98px) {
+  .notes-links {
+    gap: 8px 14px;
+
+    & > .link {
+      font-size: var(--text-xs);
+    }
+  }
+  .daily > li,
+  .daily:has(.told) > li {
+    grid-template-columns: 150px minmax(0, 1fr);
+
+    & > .told {
+      grid-column: 2;
+      padding-bottom: 20px;
+    }
+    & > .told + .done {
+      grid-row: 2;
+    }
+    & > .day {
+      grid-row: 1 / 3;
+    }
+  }
+  .bookmarks > .bm-brave {
+    margin-right: -14px;
+    padding-right: 4px;
+  }
+  .knowledge {
+    &,
+    &:has(.note-links) {
+      grid-template-columns: var(--list) 52px minmax(0, 1fr);
+    }
+    & > .note-part {
+      position: relative;
+      display: block;
+      min-width: 0;
+      margin: 0 -14px 0 -12px;
+      padding: 0 4px 28px 12px;
+      overflow-y: auto;
+      scroll-padding-block: 12px;
+      scrollbar-gutter: stable;
+
+      & > .note-wall {
+        display: none;
+      }
+      & > :is(.note-open, .note-links) {
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+      }
+      & > .note-links {
+        margin-top: 28px;
+        padding-top: 16px;
+        border-top: 1px solid var(--color-outline);
+      }
+    }
+  }
+}
+/* A phone: the list, and over it the note. */
+@media (max-width: 819.98px) {
+  .knowledge,
+  .bookmarks {
+    display: block;
+    margin: 0;
+
+    & > .note-wall {
+      display: none;
+    }
+    & > :is(.bm-own, .bm-brave) {
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+    & > .bm-brave {
+      margin-top: 28px;
+    }
+
+    & > .notes-list {
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+  .notes-links > .link {
+    font-size: var(--text-sm);
+  }
+  .field-box.ask-field {
+    min-height: 52px;
+
+    & > input {
+      padding-inline: 14px;
+      font-size: var(--text-base);
+    }
+    & > button[type="submit"] {
+      padding-inline: 16px;
+    }
+  }
+  .ask-examples > ul {
+    display: block;
+
+    & > li + li {
+      border-top: 1px solid var(--color-outline);
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+  .converse {
+    & .thread {
+      display: block;
+      background: none;
+
+      & > .you:not(:first-child) + * {
+        margin-top: 10px;
+        padding-top: 0;
+        border-top: 0;
+      }
+      & > .you:first-child + * {
+        margin-top: 10px;
+      }
+    }
+    & .ready:not(.large) > button {
+      min-height: 44px;
+    }
+  }
+  .session-page {
+    display: block;
+  }
+  .session-find {
+    position: static;
+    max-height: none;
+    margin: 0 0 18px;
+    padding: 0;
+    overflow: visible;
+
+    /* A phone goes straight to the conversation, and shows only what was looked for. */
+    &.asked > :is(h2, ul) {
+      display: none;
+    }
+    & button {
+      padding-block: 12px;
+    }
+  }
+  .transcript {
+    padding-left: 0;
+    border-left: 0;
+
+    & > li {
+      display: block;
+    }
+    & .who {
+      margin-bottom: 2px;
+
+      & > time ~ span {
+        flex-basis: auto;
+      }
+      & > time {
+        order: 1;
+      }
+    }
+    & > [aria-current] > svg {
+      display: none;
+    }
+  }
+  .daily > li,
+  .daily:has(.told) > li {
+    display: block;
+
+    & > :is(.told, .done) {
+      margin-top: 14px;
+      padding: 0;
+      border: 0;
+    }
+    & a {
+      padding-block: 11px;
+    }
+  }
+  .dialog {
+    & .note-open > .meta {
+      margin-top: 0;
+
+      & > .does {
+        margin-left: 0;
+      }
+    }
+    & .note-links {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-outline);
+    }
+  }
+}

@@ -1,0 +1,419 @@
+/* Settings: the groups at the left, and a tower for each part of the open one. A lit window is on. */
+.settings {
+  & > .choice {
+    margin-bottom: 20px;
+  }
+}
+.part {
+  --name: calc(38.7% + 16px);
+  --wall: 148px;
+  --gap: 24px;
+  border-bottom: 1px solid var(--color-outline);
+
+  &.wide {
+    --name: calc(32% + 24px);
+    --wall: minmax(310px, 36%);
+    --gap: 28px;
+  }
+  &.bare {
+    border: 0;
+
+    & > header > .wall > * {
+      display: none;
+    }
+  }
+}
+.setting {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--name) var(--wall) minmax(0, 1fr);
+  min-height: 75px;
+  border-top: 1px solid var(--color-outline);
+  font-size: var(--text-sm);
+  line-height: 21px;
+
+  & > .what {
+    align-self: center;
+    min-width: 0;
+    padding: 5px 24px 5px 0;
+    color: var(--color-muted);
+    text-wrap: pretty;
+
+    & > .name {
+      display: block;
+      color: var(--color-text);
+      font-size: var(--text-base);
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+  }
+  & > .wall {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 8px 10px;
+    min-width: 0;
+    margin-top: -1px;
+    padding: 9px 24px 8px;
+    border: solid var(--color-steel);
+    border-width: 1.5px 1.5px 0;
+    background: var(--color-surface-1);
+  }
+  & > .how {
+    position: relative;
+    z-index: 1; /* above the label of the switch, which is stretched over the row */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    align-self: center;
+    gap: 8px 10px;
+    min-width: 0;
+    padding: 8px 0 8px var(--gap);
+    color: var(--color-muted);
+
+    &:empty {
+      display: none;
+    }
+    & > .note {
+      flex-basis: 100%;
+      max-width: 60ch;
+      color: var(--color-faint);
+      text-wrap: pretty;
+    }
+  }
+  /* What was added stands under the field and its button. The name keeps to the first line. */
+  & > .below {
+    grid-column: 2;
+    margin: 0;
+    padding-top: 0;
+    border-top: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+  &:has(> .below:not(:empty)) > .what {
+    grid-row: span 2;
+    align-self: start;
+    padding-top: 13px;
+  }
+
+  & .field {
+    min-height: 40px;
+    font-size: var(--text-base);
+
+    &.mono {
+      font: 400 var(--text-xs) / 1.4 var(--font-mono);
+    }
+  }
+  & :is(code, .field.mono) {
+    font-variant-ligatures: none; /* a path or an address as it is typed */
+  }
+  & .field-box {
+    flex: 1;
+    min-height: 40px;
+  }
+  /* What opens in place gets the whole row. */
+  &:has(> .wall [data-open], > .wall > details[open]) {
+    & > .wall {
+      grid-area: 2 / 1 / auto / -1;
+      margin-inline: 0 !important; /* also below a ledge */
+      padding: 4px 0 20px !important;
+      border: 0;
+      background: none;
+    }
+    & > .how:empty {
+      display: none;
+    }
+  }
+}
+
+/* The head of a part: its name and its words, beside the roof. */
+.part > header {
+  min-height: 125px;
+  border-top: 0;
+
+  & > .what {
+    align-self: start;
+    padding-block: 1px 14px;
+
+    & > h2 {
+      color: var(--color-text);
+      font-size: var(--text-xl);
+      line-height: calc(34 / 26);
+      letter-spacing: -0.02em;
+    }
+    & > .about {
+      margin-top: 6px;
+      font-size: var(--text-base);
+      line-height: 1.45;
+    }
+  }
+  & > .wall {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & > .how {
+    align-self: start;
+    padding-top: 7px;
+  }
+  & .roof {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 104px;
+    overflow: visible;
+
+    &.narrow {
+      width: 148px;
+      height: 113px;
+    }
+  }
+  & .sign {
+    position: absolute;
+    bottom: 32px;
+    left: 24px;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    line-height: 19px;
+
+    & h3 {
+      margin-bottom: 4px;
+      color: var(--color-text);
+      font-size: var(--text-base);
+      line-height: 21px;
+    }
+  }
+}
+/* A second tower stands a little further down, */
+.hit + .hit .part:first-child,
+.part + .part {
+  margin-top: 36px;
+}
+/* but a wide part carries the one before it, with a ledge where it begins. After a filter nobody knows what was before. */
+.settings:not(.filtering) :is(.hit + .hit .part.wide:not(.bare):first-child, .part + .part.wide:not(.bare)) {
+  margin-top: -1px;
+
+  & > .setting > .wall {
+    margin-inline: -14px;
+    padding-inline: 38px;
+  }
+  & > header {
+    min-height: 100px;
+    border-top: 1px solid var(--color-outline);
+
+    & > .what {
+      align-self: center;
+      padding-block: 26px 22px;
+    }
+    & > .how {
+      align-self: center;
+      padding-block: 16px;
+    }
+    & > .wall {
+      border: solid var(--color-steel);
+      border-width: 2px 1.5px 0;
+      border-top-color: var(--color-edge);
+      border-radius: 14px 14px 0 0;
+      corner-shape: bevel;
+      background: linear-gradient(#1b1f2b, #1b1f2b) 0 20px / 100% 2px no-repeat var(--color-surface-1);
+    }
+    & .roof {
+      display: none;
+    }
+  }
+}
+
+/* While you filter: the group a hit belongs to. */
+.hit > .of {
+  margin-bottom: 2px;
+  color: var(--color-muted);
+}
+.filtering {
+  & .hit {
+    padding-bottom: 36px;
+  }
+  & .hit .part:first-child {
+    margin-top: 0;
+  }
+}
+
+/* The switch of all pages, larger, with its word. */
+.light-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--color-faint);
+  font-size: var(--text-base);
+  font-weight: 600;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  &:has(:checked) {
+    color: var(--color-text);
+  }
+  &:has(:disabled) {
+    color: var(--color-faint);
+    font-weight: 500;
+  }
+  & > .switch {
+    width: 50px;
+    height: 32px;
+    padding: 2.5px;
+
+    &:checked:not(:disabled) {
+      box-shadow: 0 0 0 4px rgb(0 245 255 / 0.12), 0 0 0 8px rgb(0 245 255 / 0.05);
+    }
+  }
+}
+/* One window for what is not switched here: a stored key, a running server. */
+.state-lamp {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding-left: 6px;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+
+  &::before {
+    --pane: #1e2230;
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 18px;
+    outline: 1.5px solid var(--color-outline-2);
+    outline-offset: 1.5px;
+    background: linear-gradient(var(--pane) 0 7px, var(--color-bg) 0 8.6px, var(--pane) 0);
+  }
+  &.on {
+    color: var(--color-text);
+
+    &::before {
+      --pane: var(--color-cyan);
+      outline: 0;
+      box-shadow: 0 0 0 3px rgb(0 245 255 / 0.13), 0 0 0 6.5px rgb(0 245 255 / 0.06);
+    }
+  }
+}
+
+/* A source of the private history: how it is going, and at the far right its button. */
+.source {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+
+  & > div {
+    min-width: 0;
+    flex: 1;
+    max-width: 60ch;
+  }
+  & > .btn {
+    flex: none;
+  }
+}
+
+/* The groups beside the towers, and there while they scroll by. */
+@media (min-width: 1180px) {
+  .settings {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: start;
+
+    & > .choice {
+      position: sticky;
+      top: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      margin-top: 2px;
+
+      & button {
+        min-height: 40px;
+        border: 0;
+
+        &[aria-pressed="true"] {
+          font-weight: 600;
+        }
+      }
+    }
+  }
+}
+
+/* Phone: the name, then its switch beside it or its field below. No tower. */
+@media (max-width: 819.98px) {
+  .settings > .choice {
+    margin-bottom: 0;
+  }
+  .hit > .of {
+    margin: 16px 0 -18px;
+  }
+  .part {
+    & > .setting {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      min-height: 0;
+      padding-block: 12px;
+
+      & > * {
+        align-self: stretch !important;
+        padding: 0 !important;
+      }
+      & > .wall {
+        margin: 0 !important;
+        border: 0 !important;
+        background: none !important;
+
+        &:not(:has(> :not(.roof, .sign))) {
+          display: none;
+        }
+      }
+      &:has(> .wall > .light-switch) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 20px;
+
+        & > .how {
+          grid-column: 1 / -1;
+        }
+      }
+    }
+    & > header {
+      min-height: 0 !important;
+      padding-block: 26px 16px !important;
+
+      & .roof,
+      & .sign {
+        display: none;
+      }
+    }
+  }
+  .part + .part,
+  .hit + .hit .part:first-child {
+    margin-top: 0 !important;
+  }
+}
+@media (max-width: 819.98px) and (pointer: coarse) {
+  .setting {
+    & :is(.field, .link) {
+      min-height: 44px;
+    }
+    & .field-box {
+      min-height: 47px; /* its own edge is around what you press */
+
+      & > button {
+        width: 44px;
+      }
+    }
+  }
+}

@@ -1,0 +1,248 @@
+/* The night city. Flat faces, one lighter roof edge, 45 degree cuts. The rules are in DESIGN.md, "Drawings". */
+.city {
+  display: block;
+  overflow: visible;
+  font-family: var(--font-body);
+
+  & path {
+    fill: none;
+  }
+  & .far {
+    fill: #16222d;
+  }
+  & .mid {
+    fill: #111a23;
+  }
+  & .crane {
+    stroke: #33414f;
+    stroke-width: 2.5;
+  }
+  & .poles {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+  & .ground {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+
+  /* Light: the thing itself and two soft rings round it. */
+  & .lit {
+    fill: var(--light, var(--color-cyan));
+  }
+  & .glow {
+    stroke: var(--light, var(--color-cyan));
+    stroke-linejoin: round;
+  }
+}
+.house {
+  & .kit {
+    fill: #12131c;
+    stroke: var(--color-steel);
+    stroke-width: 2;
+  }
+  & .trim {
+    stroke: #1b1f2b;
+    stroke-width: 2;
+  }
+  & .roof {
+    stroke: var(--color-edge);
+    stroke-width: 2;
+  }
+  & .dark {
+    fill: #1e2230;
+  }
+  &.away {
+    --light: var(--color-away);
+  }
+}
+.tall-sign {
+  & .arms {
+    stroke: var(--color-edge);
+    stroke-width: 5;
+  }
+  & .face {
+    fill: var(--color-bg);
+    stroke: var(--color-cyan);
+    stroke-width: 3;
+  }
+  & .inner {
+    fill: var(--color-cyan);
+    fill-opacity: 0.05;
+    stroke: var(--color-cyan);
+    stroke-opacity: 0.3;
+  }
+  & text {
+    font-family: var(--font-mono);
+  }
+  & .digits {
+    fill: var(--color-cyan);
+    stroke: var(--color-cyan);
+  }
+  & .word {
+    fill: var(--color-text);
+  }
+}
+.track {
+  & .girder {
+    fill: #161d27;
+  }
+  & .edge {
+    stroke: var(--color-edge);
+    stroke-width: 1.5;
+  }
+  & .rail {
+    stroke: #7b8fa8;
+    stroke-width: 2;
+  }
+}
+.city .stop {
+  fill: #8fa3ba;
+
+  &.past {
+    fill: #2a3442;
+  }
+  &.now {
+    fill: var(--color-cyan);
+  }
+}
+.train {
+  & .wheels {
+    fill: #7b8fa8;
+  }
+  & .body {
+    fill: #4a5f75;
+    stroke: #dce6f2;
+  }
+  & .stripe {
+    stroke: #dce6f2;
+    stroke-width: 1.4;
+  }
+}
+
+/* A name over its house. */
+.board {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  padding: 3px 9px 2px;
+  border: 1.5px solid var(--color-outline-2);
+  border-radius: 7px 0;
+  corner-shape: bevel;
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:is(a):hover {
+    border-color: var(--color-muted);
+    background: var(--color-surface-2);
+  }
+  /* Easy to touch without a larger board. */
+  @media (pointer: coarse) {
+    &:is(a)::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+    }
+  }
+  & > span {
+    display: block;
+  }
+  & > .needs {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    font-size: var(--text-xs);
+  }
+  /* No room for the name: only the number. */
+  &.bare {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+
+    & > .needs {
+      inset: 0;
+    }
+    /* More to hit than the number. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+
+      @media (pointer: coarse) {
+        inset: -12px;
+      }
+    }
+  }
+  &.tip {
+    pointer-events: none;
+  }
+}
+
+/* The picture on top of a city page: the drawing, and in front of it the clock and what a lit window means. */
+.picture {
+  position: relative;
+
+  & > .city {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  & > [data-track] {
+    position: absolute;
+  }
+  & .clock {
+    position: absolute;
+    top: calc(11px + 50px * var(--k));
+    left: var(--m);
+    color: var(--color-muted);
+    font-size: max(18px, 22px * var(--k));
+    line-height: calc(28 / 22);
+    letter-spacing: -0.015em;
+
+    & time {
+      margin-right: 6px;
+      color: var(--color-text);
+      font-weight: 600;
+    }
+  }
+  & .count {
+    position: absolute;
+    top: 22px;
+    left: calc(var(--m) + 526px * var(--k));
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    line-height: 21px;
+
+    & > .behind {
+      display: block;
+    }
+    /* No room beside the headline: one line of it, over the clock. */
+    @media (max-width: 1399.98px) {
+      top: 19px;
+      left: calc(var(--m) + 150px);
+
+      & > .behind {
+        display: none;
+      }
+    }
+    @media (max-width: 1179.98px) {
+      left: var(--m);
+    }
+    @media (max-height: 719.98px) {
+      top: 14px;
+    }
+  }
+  & .hour {
+    position: absolute;
+    top: calc(var(--ground) + 29px);
+    color: var(--color-faint);
+    font-size: var(--text-sm);
+    line-height: 21px;
+  }
+}

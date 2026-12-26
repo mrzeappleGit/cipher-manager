@@ -1,0 +1,110 @@
+[package]
+name = "cipher-manager"
+version = "0.3.0-beta.1"
+description = "Manage all your Claude Code projects"
+authors = ["cipherManager contributors"]
+license = "MIT"
+edition = "2021"
+# Keep `cargo run` on the desktop app alongside the sidecars.
+default-run = "cipher-manager"
+
+[workspace]
+members = ["vendor/cipher-monitor/src-tauri"]
+resolver = "2"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "cipher_manager_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+serde_json = "1"
+
+[dependencies]
+cipher-meter = { path = "vendor/cipher-monitor/src-tauri" }
+tauri = { version = "2", features = ["tray-icon", "image-png", "protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+rusqlite = { version = "0.40", default-features = false, features = ["bundled", "fallible_uint"] }
+same-file = "1"
+tempfile = "3.27.0"
+# Blocking HTTP client used to proxy AI provider calls (avoids browser CORS)
+# and to fetch calendar (ICS) feeds + Asana tasks for the Deck.
+ureq = { version = "2", features = ["json"] }
+# Dates / times / timezones — powers the Deck (calendar + tasks).
+chrono = { version = "0.4", features = ["clock", "serde"] }
+chrono-tz = "0.10"
+# Meeting recorder: mic + system (WASAPI loopback) capture and WAV files.
+cpal = "0.15"
+hound = "3.5"
+# Native file-picker dialog (import an audio file to transcribe).
+rfd = "0.15"
+
+# Used by the `serve` binary (local web server) only.
+tiny_http = "0.12"
+include_dir = "0.7"
+tauri-plugin-notification = "2.3.3"
+libloading = "0.9.0"
+tauri-plugin-global-shortcut = "2.3.2"
+qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+# CipherScribe fold-in: clipboard + synthetic paste for apply-in-place.
+arboard = "3"
+enigo = "0.3"
+sha2 = "0.11.0"
+portable-pty = "0.9.0"
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1"
+winreg = "0.55"
+windows = { version = "0.58", features = [
+  "Graphics_Capture",
+  "Graphics_DirectX_Direct3D11",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_System_WinRT_Direct3D11",
+  "Win32_System_WinRT_Graphics_Capture",
+  "Win32_Foundation",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Pipes",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Ole",
+  "Win32_System_SystemInformation",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# The desktop app (default binary).
+[[bin]]
+name = "cipher-manager"
+path = "src/main.rs"
+
+# The local web server + snapshot exporter.
+[[bin]]
+name = "serve"
+path = "src/bin/serve.rs"
+
+[[bin]]
+name = "continuity_browser"
+path = "src/bin/continuity_browser.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "An RSA public key: it fixes the id of the browser extension"
+regexes = ['''^MIIBIjANBgkqhkiG9w0BAQEF''']

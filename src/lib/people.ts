@@ -1,0 +1,175 @@
+// People pages: output/people/<name>.md per person, aggregating their action
+// items and shared meetings from the recorder's notes. Deterministic — every
+// rebuild scans all meeting notes and regenerates the pages, so there's no
+// dedup state to corrupt. Runs after each meeting-note write.
+
+import { api } from "../api";
+import type { DocFile } from "../types";
+import { getMeetingRecords, requireTodos, todosReady } from "./deckStore";
+import { actionRecord, actionState, meetingActions, meetingPath, meetingSource } from "./meetingActions";
+import { actionOwner, myNames, noteTranscript, parseMeetingNote } from "./meetingRec";
+import { getSettings } from "./settings";
+
+interface PersonData {
+  name: string; // display casing from first sighting
+  actions: Array<{ text: string; note: string; date: string; done: boolean }>;
+  meetings: Array<{ note: string; title: string; date: string }>;
+}
+
+export function personSlug(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "person"
+  );
+}
+
+/** A usable person name: 1-3 words, not me, not an unrenamed "Speaker N",
+ * not a joint/team owner ("Alex/team", "Sam & Taylor"). */
+function validName(name: string, me: string[]): boolean {
+  const n = name.trim();
+  if (!n || n.length > 30 || n.split(/\s+/).length > 3) return false;
+  if (/^speaker \d+$/i.test(n) || /[/&,+]/.test(n)) return false;
+  const lower = n.toLowerCase();
+  return !me.some((m) => lower === m || lower.split(/\s+/).includes(m));
+}
+
+/** Only transcript labels identify speakers. Bold summary text is not a name. */
+export function meetingSpeakers(md: string): string[] {
+  if (!/^## Transcript\s*$/m.test(md)) return [];
+  return [...noteTranscript(md).matchAll(/^\*\*([^*\n]{2,30}):\*\*/gm)].map((m) => m[1].trim());
+}
+
+/** Scan all meeting notes and regenerate every people page. Returns the
+ * number of pages written. Callers git-sync afterwards. */
+export async function rebuildPeoplePages(vaultDir: string): Promise<number> {
+  const [files] = await Promise.all([api.listVault(vaultDir), todosReady]);
+  requireTodos();
+  const notes = files.filter((d) => meetingPath(d.name));
+  const me = myNames();
+  const people = new Map<string, PersonData>();
+  const get = (raw: string): PersonData | null => {
+    if (!validName(raw, me)) return null;
+    const key = raw.trim().toLowerCase();
+    let p = people.get(key);
+    if (!p) {
+      p = { name: raw.trim(), actions: [], meetings: [] };
+      people.set(key, p);
+    }
+    return p;
+  };
+
+  for (const d of notes) {
+    let md: string;
+    try {
+      md = await api.readVaultFile(vaultDir, d.path);
+    } catch {
+      continue;
+    }
+    const parts = parseMeetingNote(md);
+    const source = meetingSource(vaultDir, d.name, parts.title, parts.date);
+    const base = source.rel.replace(/\.md$/i, "");
+    const date = (parts.date ?? "").slice(0, 10);
+    const attendees = new Map<string, string>(); // lower → display casing
+    const seen = new Set<string>();
+    const records = getMeetingRecords();
+
+    for (const a of meetingActions(source, parts.actions)) {
+      const owner = actionOwner(a.text);
+      if (!owner) continue;
+      const p = get(owner);
+      if (!p) continue;
+      const state = actionState(a, records);
+      const id = actionRecord(a.id, records)?.actionId ?? a.id;
+      if (state !== "removed" && !seen.has(id)) {
+        seen.add(id);
+        const text = a.text.replace(/^\[[ x]\]\s*/i, "");
+        p.actions.push({ text, note: base, date, done: state === "done" });
+      }
+      attendees.set(owner.trim().toLowerCase(), owner.trim());
+    }
+    for (const name of meetingSpeakers(md)) attendees.set(name.toLowerCase(), name);
+
+    for (const display of attendees.values()) {
+      const p = get(display);
+      if (!p) continue;
+      if (!p.meetings.some((mm) => mm.note === base)) {
+        p.meetings.push({ note: base, title: parts.title, date });
+      }
+    }
+  }
+
+  let written = 0;
+  for (const p of people.values()) {
+    if (p.actions.length === 0 && p.meetings.length < 1) continue;
+    const newestFirst = <T extends { date: string }>(arr: T[]) =>
+      [...arr].sort((a, b) => b.date.localeCompare(a.date));
+    const lines = [
+      "---",
+      `title: ${p.name}`,
+      "type: person",
+      `updated: ${new Date().toISOString()}`,
+      "---",
+      "",
+      `# ${p.name}`,
+      "",
+      "## Action items",
+      "",
+      ...(p.actions.length
+        ? newestFirst(p.actions).map((a) => `- [${a.done ? "x" : " "}] ${a.text} — [[${a.note}]]${a.date ? ` (${a.date})` : ""}`)
+        : ["- none recorded"]),
+      "",
+      "## Meetings",
+      "",
+      ...(p.meetings.length
+        ? newestFirst(p.meetings).map((m) => `- [[${m.note}]] — ${m.title}${m.date ? ` (${m.date})` : ""}`)
+        : ["- none recorded"]),
+      "",
+      "> Generated by cipherManager from meeting notes — edits here are overwritten.",
+      "",
+    ].join("\n");
+    await api.writeVaultFile(vaultDir, `output/people/${personSlug(p.name)}.md`, lines);
+    written++;
+  }
+  return written;
+}
+
+const STOP = new Set(
+  "the and with for meeting call sync weekly daily monthly quarterly standup review team group working project check one catch update status".split(" ")
+);
+
+export function meetingWords(text: string): string[] {
+  return [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter(
+    (word) => word.length > 2 && /[a-z]/.test(word) && !STOP.has(word)
+  ))];
+}
+
+/** Match whole names, allowing a first or last name if it identifies a single page. */
+export function peopleInTitle(text: string, files: DocFile[]) {
+  const words = meetingWords(text);
+  const pages = files.filter((d) => /(?:^|[\\/])output[\\/]people[\\/][^\\/]+\.md$/i.test(d.name))
+    .map((d) => ({
+      name: (d.name.split(/[\\/]/).pop() ?? "").replace(/\.md$/i, "").replace(/-/g, " "),
+      rel: d.name,
+      path: d.path,
+    }));
+  const names = pages.map((p) => meetingWords(p.name));
+  return pages.filter((_, i) => names[i].length > 0 && (
+    names[i].every((word) => words.includes(word)) ||
+    names[i].some((word) => words.includes(word) && !names.some((other, j) => i !== j && other.includes(word)))
+  ));
+}
+
+/** People pages whose name appears in the given text (e.g. a meeting title). */
+export async function matchingPeoplePages(
+  text: string
+): Promise<Array<{ name: string; rel: string }>> {
+  const vaultDir = getSettings().vaultDir.trim();
+  if (!vaultDir) return [];
+  try {
+    return peopleInTitle(text, await api.listVault(vaultDir)).map(({ name, rel }) => ({ name, rel }));
+  } catch {
+    return [];
+  }
+}
