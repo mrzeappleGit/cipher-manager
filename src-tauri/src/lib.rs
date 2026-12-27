@@ -228,6 +228,8 @@ pub fn run() {
             continuity::desktop::continuity_control,
             continuity::desktop::continuity_refresh,
             monitor::monitor_snapshot,
+            commands::patchrook_dashboard_url,
+            commands::patchrook_summary,
             monitor::monitor_control,
             service::local_server_status,
             service::local_server_start,

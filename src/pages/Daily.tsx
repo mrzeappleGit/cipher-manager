@@ -104,7 +104,7 @@ export default function Daily() {
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : days.length === 0 ? (
-        <EmptyState title="No activity yet." hint="Once you use Claude Code, your daily recaps will appear here." />
+        <EmptyState chapter="/daily" title="No activity yet." hint="Once you use Claude Code, your daily recaps will appear here." />
       ) : (
         <>
           {!canSummarize && (

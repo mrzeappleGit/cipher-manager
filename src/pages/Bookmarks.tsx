@@ -153,7 +153,7 @@ export default function BookmarksPage() {
         <Announce>{query && (visible.length ? `${visible.length} of your bookmarks match${visible.length === 1 ? "es" : ""}` : "None of your own bookmarks match")}</Announce>
         <div className="space-y-7 max-md:space-y-5">
           {items.length === 0 ? (
-            <EmptyState title="Nothing saved yet." hint="Add a webpage or a folder, and it opens from here.">
+            <EmptyState chapter="/bookmarks" title="Nothing saved yet." hint="Add a webpage or a folder, and it opens from here.">
               <Button onClick={() => setAdding(true)}>Add page</Button>
             </EmptyState>
           ) : (

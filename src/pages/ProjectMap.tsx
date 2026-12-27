@@ -1,11 +1,11 @@
-// Every project the private history knows, as a street. What stands on it is worked out in lib/continuity/knowledgeGraph.ts and
+// Every project the private history knows, as a cartridge. What appears on the shelf is worked out in lib/continuity/knowledgeGraph.ts and
 // lib/mapCity.ts, the picture is components/MapCity.tsx; this page has the search, the choices, and the notes on the chosen project.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Hero, Page } from "../components/Layout";
+import { Page } from "../components/Layout";
 import { MapCity, MapKey, type House } from "../components/MapCity";
 import { Evidence, sourceName, When } from "../components/continuity/parts";
 import { connected, lastKnown, savedStep, stoppingPoint } from "../components/continuity/PrivateAsk";
@@ -30,8 +30,7 @@ export default function ProjectMap() {
   const s = useContinuity();
   const notice = useContinuityNotice();
   if (s) return <WorkspaceMap s={s} />;
-  return <Page>
-    <Hero><MapCity /></Hero>
+  return <Page title="Project map">
     {notice ? <ErrorState message={notice} onRetry={() => void continuity.read()} /> : <Loading label="Loading projects…" />}
   </Page>;
 }
@@ -106,7 +105,7 @@ export function WorkspaceMap({ s }: { s: Snapshot }) {
   const today = useMemo(() => knowledge(s,data,Date.now(),ai.matches),[s,data,ai.matches]);
   const graph = useMemo(() => {
     if (at == null) return today;
-    // In the past every project keeps its house, also one of which nothing was recorded by then.
+    // In the past every project keeps its place, also one of which nothing was recorded by then.
     const then = knowledge(s,data,Date.now(),undefined,at);
     return {...then, projects: today.projects.map(p => then.projects.find(q => q.id===p.id) ?? {...p,work:[],current:false,recommended:false})};
   },[s,data,at,today]);
@@ -120,7 +119,7 @@ export function WorkspaceMap({ s }: { s: Snapshot }) {
   const matches = projects.filter(p => hits.has(p.id) || ((layer==="all" || saved) &&
     (!q || p.name.toLowerCase().includes(q) || p.work.some(c => match(c,q)))));
 
-  // Which sessions belong to which house. Without a known session it is the smallest one, and dark.
+  // Associate sessions with one project each to avoid double counting.
   const homes = useMemo(() => homesOf(today.projects, city.projects ?? [], links), [today, city.projects, links]);
   const lots = useMemo(() => today.projects.map(p => {
     const known = homes.get(p.id) ?? [], marks = city.lots.filter(l => known.some(k => k.id===l.id));
@@ -130,7 +129,7 @@ export function WorkspaceMap({ s }: { s: Snapshot }) {
   const linked = useMemo(() => projectEdges(today,false), [today]);
   const busy = useMemo(() => new Set([...linked.flatMap(e => [e.from,e.to]), ...today.projects.filter(p => p.work.some(c => !c.done)).map(p => p.id)]), [linked, today]);
   const base = useMemo(() => frontOf(lots, l => busy.has(l.id)), [lots, busy]);
-  // A match that already has its house comes first, so nothing moves while you type.
+  // A match that is already on the shelf comes first, so nothing moves while you type.
   const selected = matches.find(p => p.id === chosen) ?? matches.find(p => base.front.some(l => l.id===p.id)) ?? matches[0];
   const hidden = !!selected && !base.front.some(l => l.id===selected.id);
   const { front, behind } = useMemo(() => hidden ? frontOf(lots, l => busy.has(l.id), selected.id) : base, [hidden, hidden && selected.id, lots, busy, base]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,7 +161,7 @@ export function WorkspaceMap({ s }: { s: Snapshot }) {
   const pairs = useMemo(() => beside ? linked.filter(e => e.kind!=="timing").map(e => [e.from,e.to] as const) : undefined, [beside, linked]);
 
   function visit(id:string) { choose(id); search(""); open(""); setLayer("all"); }
-  // A dark house is chosen from outside the search: then all work is shown again.
+  // A dimmed cartridge is chosen from outside the search: then all work is shown again.
   function pick(id:string) { if (!matches.some(p => p.id===id)) return visit(id); choose(id); open(""); }
   function move(value:number) { scrub(ticks[value]); open(""); }
 
@@ -198,24 +197,22 @@ export function WorkspaceMap({ s }: { s: Snapshot }) {
   const needs = live && lots.find(l => l.id===selected?.id)?.needs;
   const recent = sessionsBefore(known, at ?? clock), sessions = known.reduce((n,k) => n+k.sessionCount,0);
   const work = selected ? selected.work.slice().sort((a,b) => q ? Number(match(b,q))-Number(match(a,q)) : 0) : [];
-  return <Page fill>
+  return <Page title="Project map">
     <div className="contents" onFocus={e => { last.current = [e.target, e.target.closest("section")]; }}>
-      <Hero>
-        <MapCity lots={front} houses={houses} behind={behind} sessions={{ loading: city.loading && !city.projects, error: city.projects ? null : city.error, reload: city.reload }}
-          edges={drawn} lit={lit} links={pairs} chosen={selected?.id} onPick={pick} time={ticks.length ? { ticks, at, now, move } : undefined}>
-          {!nothing && <>
-            <div className="map-search field-box">
-              <input ref={field} aria-label="Search projects and work" placeholder="Search projects and work" value={query}
-                autoComplete="off" spellCheck={false} onChange={e => { search(e.target.value); open(""); }} />
-              <span role="status" className={visible.length < projects.length ? undefined : "sr-only"}>{visible.length < projects.length && `${visible.length} of `}{total}</span>
-              {query && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => { search(""); field.current?.focus(); }}><X /></button>}
-            </div>
-            <Choice label="Kinds of work" className="map-kinds" value={layer} onChange={kind => { setLayer(kind); setSavedOnly(false); open(""); }}
-              options={(["all",...kinds] as const).map(kind => ({ value: kind, label: kind==="all" ? "All work" :
-                <>{plural[kind]} <small>{resources.filter(r=>r.kind===kind).length}</small></> }))} />
-          </>}
-        </MapCity>
-      </Hero>
+      <MapCity lots={front} houses={houses} behind={behind} sessions={{ loading: city.loading && !city.projects, error: city.projects ? null : city.error, reload: city.reload }}
+        edges={drawn} lit={lit} links={pairs} chosen={selected?.id} onPick={pick} time={ticks.length ? { ticks, at, now, move } : undefined}>
+        {!nothing && <>
+          <div className="map-search field-box">
+            <input ref={field} aria-label="Search projects and work" placeholder="Search projects and work" value={query}
+              autoComplete="off" spellCheck={false} onChange={e => { search(e.target.value); open(""); }} />
+            <span role="status" className={visible.length < projects.length ? undefined : "sr-only"}>{visible.length < projects.length && `${visible.length} of `}{total}</span>
+            {query && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => { search(""); field.current?.focus(); }}><X /></button>}
+          </div>
+          <Choice label="Kinds of work" className="map-kinds" value={layer} onChange={kind => { setLayer(kind); setSavedOnly(false); open(""); }}
+            options={(["all",...kinds] as const).map(kind => ({ value: kind, label: kind==="all" ? "All work" :
+              <>{plural[kind]} <small>{resources.filter(r=>r.kind===kind).length}</small></> }))} />
+        </>}
+      </MapCity>
       {notice && <div role="status"><Notice tone="warn">{notice}</Notice></div>}
       {history.failed && <div role="status"><Notice tone="warn">Couldn't load earlier activity. <button type="button" className="link" onClick={history.retry}>Try again</button></Notice></div>}
       {s.paused && <Notice tone="warn">Collection paused. Showing saved handoffs and links.</Notice>}

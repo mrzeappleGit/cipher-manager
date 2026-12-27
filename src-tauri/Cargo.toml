@@ -1,6 +1,6 @@
 [package]
 name = "cipher-manager"
-version = "0.3.0-beta.1"
+version = "0.3.0-beta.2"
 description = "Manage all your Claude Code projects"
 authors = ["cipherManager contributors"]
 license = "MIT"

@@ -24,14 +24,14 @@ const show = (over: Partial<MapCityProps> = {}) => {
 const options = () => screen.getAllByRole("option");
 const option = (name: RegExp) => screen.getByRole("option", { name });
 
-it("says of every house what its board shows", () => {
+it("names each cartridge and its project status", () => {
   show();
   expect(option(/^Clips/)).toHaveAccessibleName("Clips, 1 open, 2 need you, blocked or waiting");
   expect(option(/^Studio/)).toHaveAccessibleName("Studio, 2 open, working on");
   expect(option(/^Studio/)).toHaveAttribute("aria-selected", "true");
 });
 
-it("is one stop for the keyboard: arrows go from house to house, Enter chooses", () => {
+it("is one stop for the keyboard: arrows go from project to project, Enter chooses", () => {
   const { onPick } = show();
   expect(options().filter((o) => o.tabIndex === 0)).toEqual([option(/^Studio/)]);
   option(/^Studio/).focus();
@@ -44,8 +44,7 @@ it("is one stop for the keyboard: arrows go from house to house, Enter chooses",
   expect(onPick).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(document.activeElement!, { key: "End" });
   expect(options()[2]).toHaveFocus();
-  // The boards are for the mouse and add no stops.
-  for (const b of document.querySelectorAll<HTMLElement>(".board")) expect(b.tabIndex).toBe(-1);
+  expect(screen.getByRole("listbox").querySelectorAll('[tabindex="0"]')).toHaveLength(1);
 });
 
 it("draws every kind of link with its own pattern, reads it aloud, and explains only what is there", () => {
@@ -59,6 +58,22 @@ it("draws every kind of link with its own pattern, reads it aloud, and explains 
   expect(screen.getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Saved link"]);
 });
 
+it("groups linked cartridges on request and keeps the selected project", () => {
+  show({ links: [["p0", "p2"]] });
+  const row = options();
+  expect(Math.abs(row.indexOf(option(/^Studio/)) - row.indexOf(option(/^Garden/)))).toBe(1);
+  expect(option(/^Studio/)).toHaveAttribute("aria-selected", "true");
+  expect(option(/^Studio/).querySelector("svg .count")).toHaveTextContent("3 sessions");
+});
+
+it("scrubs from the left edge of the paper inset, not the viewport", () => {
+  const { move } = show();
+  const track = screen.getByLabelText("Work timeline").parentElement!;
+  vi.spyOn(track, "getBoundingClientRect").mockReturnValue(new DOMRect(260, 0, 920, 48));
+  fireEvent.pointerDown(track, { button: 0, pointerId: 1, clientX: 278 });
+  expect(move).toHaveBeenLastCalledWith(0);
+});
+
 it("moves through time from one recorded moment to the next and back to now", () => {
   const { move, rerender } = show();
   const line = screen.getByLabelText("Work timeline");
@@ -68,7 +83,7 @@ it("moves through time from one recorded moment to the next and back to now", ()
   rerender(<MemoryRouter initialEntries={["/map"]}><MapCity lots={lots} houses={houses} time={{ ticks: [now - 50 * HOUR, now - 30 * HOUR, now - HOUR], at: now - 30 * HOUR, now, move }} /></MemoryRouter>);
   expect(line).toHaveValue("1");
   expect(line.getAttribute("aria-valuetext")).toMatch(/Dec 21/);
-  // No light in a house without a session by then, and nothing of today over it.
+  // The past hides live notifications.
   expect(option(/^Clips/)).not.toHaveAccessibleName(/need you/);
   fireEvent.click(screen.getByRole("button", { name: "Live" }));
   expect(move).toHaveBeenLastCalledWith(3);
@@ -101,10 +116,9 @@ it("zooms with the buttons, the keys and Ctrl and the wheel, never with the whee
   expect(wide()).toBeGreaterThan(whole);
 });
 
-it("stands without projects: the track, the train and the names of the pages", () => {
+it("leaves the page empty state unobstructed when there are no projects", () => {
   const { container } = render(<MemoryRouter initialEntries={["/map"]}><MapCity /></MemoryRouter>);
-  expect(screen.getByRole("heading", { level: 1, name: "Project map" })).toBeInTheDocument();
-  expect(container.querySelector(".train")).not.toBeNull();
+  expect(container.querySelector(".map-shelf")).toBeNull();
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(screen.queryByLabelText("Work timeline")).toBeNull();
 });

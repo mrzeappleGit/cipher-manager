@@ -211,7 +211,7 @@ export default function Screenshots() {
       ) : error ? (
         <ErrorState message={error} onRetry={reload} />
       ) : shots.length === 0 ? (
-        <EmptyState title="No screenshots yet." hint="Choose Capture region, then drag a box anywhere on screen." />
+        <EmptyState chapter="/screenshots" title="No screenshots yet." hint="Choose Capture region, then drag a box anywhere on screen." />
       ) : (
         <ul className="shot-wall" aria-label="Screenshots, newest first">
           {shots.map((s) => <Picture key={s.name} shot={s} onClick={() => setOpen(s)} />)}

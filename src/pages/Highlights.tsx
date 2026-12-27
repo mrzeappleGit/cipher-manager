@@ -75,10 +75,10 @@ const clipSpan = (c: Clip) => `${clock(c.start)} to ${clock(c.end)}`;
 const clipLength = (c: Clip) => `${Math.round(c.end - c.start)} s`;
 const clipFormat = (c: Clip) => [c.vertical && "vertical", c.name.endsWith("_cap.mp4") && "with captions"].filter(Boolean).join(", ");
 
-/** The clip that one with burned-in captions is a copy of. They share a house. */
+/** The clip that one with burned-in captions is a copy of. They share a cartridge. */
 const originalOf = (c: Clip, clips: Clip[]) => (c.name.endsWith("_cap.mp4") ? clips.find((o) => o.name === c.name.replace(/_cap\.mp4$/, ".mp4")) : undefined);
 
-/** What stands on the street: clips with a time and a score. 18 dB are as hot as a score of 85, so they are as tall. */
+/** What stands on the timeline: clips with a time and a score. 18 dB are as hot as a score of 85, so they are as tall. */
 function momentsOf(clips: Clip[]): Moment[] {
   return clips.flatMap((c) => {
     const figure = clipFigure(c);
@@ -227,7 +227,7 @@ export default function HighlightsPage() {
   const activeJobRef = useRef<string | null>(null); // id of the job we're polling
   const submittingRef = useRef(false); // synchronous re-entry guard for make()
 
-  // Clips that are ready put the street over the form. A field in use stays where it is.
+  // Clips that are ready put the timeline over the form. A field in use stays where it is.
   const typing = useRef<{ field: Element; top: number } | null>(null);
   function showClips(next: Clip[]) {
     const field = document.activeElement?.closest("input:not([type=checkbox]), select");
@@ -470,7 +470,7 @@ export default function HighlightsPage() {
 
   const lead = !!trimmed && !busy; // then Make clips is the main button, else playing the best clip
   const street = !!clips && momentsOf(clips).length > 0;
-  const about = street ? "The street is the stream. Every clip is a house at its minute, as tall as its score." : "Clip your stream while you are live, or let AI find and cut the best moments of a video.";
+  const about = street ? "Select a cartridge to find a clip. Its position shows when the clip starts, and its height shows the score." : "Clip your stream while you are live, or let AI find and cut the best moments of a video.";
   const beside = size.width >= 1300; // the sentence fits beside the names of the pages
 
   return (
@@ -753,11 +753,11 @@ const ORDER = [
   { value: "time", label: "By time" },
 ] as const;
 
-/** Under so many clips every one has a column under its house, if the window is wide enough. More of them stand in rows. */
+/** Under so many clips every one has a column under its cartridge, if the window is wide enough. More of them stand in rows. */
 const COLUMNS = 6;
 const ROWS = 10;
 
-/** The cut clips: the street, and what can be done with each: play, captions, adjust, show the file, join some of them into one. */
+/** The cut clips: the timeline, and what can be done with each: play, captions, adjust, show the file, join some of them into one. */
 function ClipsWorkspace({
   clips,
   jobId,
@@ -797,27 +797,28 @@ function ClipsWorkspace({
   const single = clips.filter((c) => !isStitched(c)).length; // as the run itself counts them
 
   const size = useWindowSize();
-  const [margin, k] = [marginOf(size), cityScale(size)];
-  const room = size.width - 2 * margin;
+  const room = size.width - 2 * marginOf(size);
+  const margin = 14;
+  const k = cityScale(size);
   const root = useRef<HTMLElement>(null);
-  const [over, setOver] = useState<string | null>(null); // the clip that is pointed at, on the street or below it
+  const [over, setOver] = useState<string | null>(null); // the clip that is pointed at, on the timeline or below it
   const [all, setAll] = useState(false);
 
   const moments = useMemo(() => momentsOf(clips), [clips]);
-  const street = useMemo(() => (moments.length && room / moments.length >= LEAST ? clipStreet(moments, size.width, margin, k) : null), [moments, size.width, room, margin, k]);
+  const street = useMemo(() => (moments.length && room / moments.length >= LEAST ? clipStreet(moments, room, margin, k) : null), [moments, room, k]);
   const best = moments.reduce((a, b) => (b.level > a.level ? b : a), moments[0])?.id;
   const byName = (name: string) => clips.find((c) => c.name === name)!;
   const columns = !!street && moments.length <= Math.min(COLUMNS, Math.floor((room + 20) / 225)) && clips.every((c) => isStitched(c) || originalOf(c, clips) || moments.some((m) => m.id === c.name));
   const gap = moments.length > 5 ? 20 : 24;
-  const wide = Math.min(moments.length > 3 ? room : 320, (room - gap * (moments.length - 1)) / moments.length); // a few stay near their houses
-  const lefts = columns ? spread(street.houses.map((h) => h.from - wide / 2), street.houses.map(() => wide), gap, margin, margin + room) : [];
+  const wide = Math.min(moments.length > 3 ? room : 320, (room - gap * (moments.length - 1)) / moments.length); // a few stay near their cartridges
+  const lefts = columns ? spread(street.houses.map((h) => h.from - wide / 2), street.houses.map(() => wide), gap, 0, room) : [];
 
   const ordered = sortClips(clips, sortByScore).filter((c) => !columns || !moments.some((m) => m.id === c.name));
   const short = ordered.filter((c, i) => i < ROWS || isStitched(c)); // what was just joined is never behind "Show more"
   const more = columns || ordered.length <= ROWS + 2 ? 0 : ordered.length - short.length;
   const shown = moments.some((m) => m.id === over) ? over : best; // a joined video has no house
 
-  /** From a house to its clip. */
+  /** From a cartridge to its clip. */
   function goTo(name: string) {
     if (!short.some((c) => c.name === name)) flushSync(() => setAll(true));
     const place = [...root.current!.querySelectorAll<HTMLElement>("[data-clip]")].find((e) => e.dataset.clip === name);
@@ -863,8 +864,8 @@ function ClipsWorkspace({
     <section ref={root} className="clips" aria-label={`${single} clip${single === 1 ? "" : "s"}`}>
       {street && (
         <ClipStreet
-          {...{ street, k, best, over }}
-          width={size.width}
+          {...{ street, best, over }}
+          width={room}
           onOver={setOver}
           onPick={goTo}
           label={(name) => { const c = byName(name); return `${clipSpan(c)}, ${clipScore(c)}: ${clipTitle(c)}`; }}
@@ -876,7 +877,7 @@ function ClipsWorkspace({
           {street.houses.map(({ id }, i) => {
             const c = byName(id);
             return (
-              <li key={c.path} style={{ width: wide, marginLeft: i ? lefts[i] - lefts[i - 1] - wide : lefts[0] - margin }} {...marks(c)}>
+              <li key={c.path} style={{ width: wide, marginLeft: i ? lefts[i] - lefts[i - 1] - wide : lefts[0] }} {...marks(c)}>
                 <div className="flex justify-between gap-2 text-muted">
                   <span>{[clipSpan(c), clipLength(c), clipFormat(c)].filter(Boolean).join(", ")}</span>
                   {tick(c)}
@@ -890,7 +891,7 @@ function ClipsWorkspace({
         </ul>
       ) : (
         <>
-          {/* The rows can be out of sight: what the marked house is stands right under it. */}
+          {/* The rows can be out of sight: what the marked cartridge is stands right under it. */}
           {street && shown && <p className="pointed" aria-hidden="true"><b>{clipFigure(byName(shown))}</b> {clipWord(byName(shown))}<span>{clipSpan(byName(shown))}, {clipLength(byName(shown))}</span><span className="truncate">{clipTitle(byName(shown))}</span></p>}
           <div className="group-head">
             <h2>{single} clip{single === 1 ? "" : "s"}</h2>

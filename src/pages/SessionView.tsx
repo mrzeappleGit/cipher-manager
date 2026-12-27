@@ -1,6 +1,7 @@
 import { Fragment, memo, useDeferredValue, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, isSnapshot } from "../api";
+import { cartridgeStyle, LabelArt } from "../components/CartridgeArt";
 import { MissingSession } from "../components/continuity/Resume";
 import { Page } from "../components/Layout";
 import { Markdown, withLinks } from "../components/Markdown";
@@ -9,7 +10,7 @@ import { fmtTime } from "../lib/deck";
 import { formatBytes, formatCompact, formatDate, formatDateTime, formatNumber } from "../lib/format";
 import { getSettings, useSettings } from "../lib/settings";
 import { withToast } from "../lib/toast";
-import { useAsync } from "../lib/useAsync";
+import { useAsync, useCachedAsync } from "../lib/useAsync";
 import { tokenTotal, type Message, type SessionDetail, type ToolCall } from "../types";
 import { cutAtHits } from "./HistoryResult";
 import { modelNames, OTHER_TOOL } from "./ProjectParts";
@@ -19,6 +20,9 @@ export default function SessionView() {
   const navigate = useNavigate();
   const actingMode = useSettings().actingMode;
   const [showThinking, setShowThinking] = useState(true);
+  // Layout already maintains this cache. Opening a transcript should never trigger a fresh scan.
+  const { data: projects } = useCachedAsync("projects", () => api.listProjects(), false);
+  const project = projects?.find(p => p.id === projectId);
   const { data, error, loading, reload } = useAsync(
     () => api.getSession(projectId, sessionId),
     [projectId, sessionId]
@@ -108,9 +112,9 @@ export default function SessionView() {
       {shown && (lines.length === 0 ? (
         <EmptyState title="No messages to show." hint="This transcript has no displayable messages." />
       ) : (
-        <div className="session-page">
-          <Finder lines={lines} thinking={showThinking} find={find} onFind={setFind} here={anchor} onOpen={(msg) => { setHit(find.trim()); setParams({ msg }, { replace: true }); }} />
-          <ol className="transcript">
+        <div className="session-page journal-reader">
+          <Finder project={project?.name} lines={lines} thinking={showThinking} find={find} onFind={setFind} here={anchor} onOpen={(msg) => { setHit(find.trim()); setParams({ msg }, { replace: true }); }} />
+          <ol className="transcript" aria-label="Session transcript">
             {lines.map(({ day, ...line }, i) => (
               <Fragment key={line.message.uuid ?? i}>
                 {day && <li className="day">{day}</li>}
@@ -165,7 +169,7 @@ function linesOf({ summary, messages }: SessionDetail, thinking: boolean): Array
 const saidIn = ({ message: m }: LineProps, thinking: boolean) => [m.text, ...m.toolCalls.map(inputText), thinking ? m.thinking : ""].filter(Boolean).join("\n");
 
 /** Finds in the transcript, and until something is typed lists what you asked for. One of them opens at its place. */
-function Finder({ lines, thinking, find, onFind, here, onOpen }: { lines: LineProps[]; thinking: boolean; find: string; onFind: (find: string) => void; here: string | null; onOpen: (uuid: string) => void }) {
+function Finder({ project, lines, thinking, find, onFind, here, onOpen }: { project?: string; lines: LineProps[]; thinking: boolean; find: string; onFind: (find: string) => void; here: string | null; onOpen: (uuid: string) => void }) {
   const q = useDeferredValue(find.trim());
   // Once for the first letter, not again for every one.
   const said = useMemo(() => (q ? lines.map((line) => saidIn(line, thinking)) : []), [lines, thinking, !q]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,6 +182,10 @@ function Finder({ lines, thinking, find, onFind, here, onOpen }: { lines: LinePr
   }), [lines, said, q]);
   return (
     <aside className={cn("session-find", !q && "asked")} aria-label="Find in this session">
+      <div className="reader-index journal-night">
+        <span><LabelArt art={cartridgeStyle(project || "").art} /></span>
+        <div><strong>Session journal</strong>{project && <p title={project}>{project}</p>}</div>
+      </div>
       <input className="field" type="search" aria-label="Find in this session" placeholder="Find in this session" value={find} onChange={(e) => onFind(e.target.value)} />
       <h2 role="status">{q ? (rows.length ? `${rows.length} ${rows.length === 1 ? "message" : "messages"}` : `Nothing with “${q}”`) : rows.length > 0 && "What you asked"}</h2>
       <ul>
@@ -238,7 +246,7 @@ function Fold({ name, about, open, children }: { name: string; about: string; op
       <summary className="truncate py-0.5 text-muted hover:text-text max-md:py-2.5">
         {name}<span className="group-open:hidden">: {about.trim().slice(0, 200)}</span>
       </summary>
-      <div className="pt-1.5 pb-2 pl-3.25">{children}</div>
+      <div className="reader-fold pt-1.5 pb-2 pl-3.25">{children}</div>
     </details>
   );
 }

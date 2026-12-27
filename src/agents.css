@@ -1,6 +1,6 @@
 /* Agents: the terminal with its sessions, Automations, Skills. */
 
-/* Sessions: the terminal is a room, and the open session's sign is fixed to its wall. */
+/* Sessions and their live terminal. */
 .agents {
   display: grid;
   flex: 1;
@@ -21,7 +21,6 @@
       flex: 0 1 auto;
       min-height: 0;
       overflow-y: auto;
-      /* It begins at the wall, so the struts aren't cut off, and its scrollbar stands in the page's margin. */
       margin-right: calc(-8px - var(--scrollbar));
       padding: 0 8px 1px 28px;
 
@@ -53,8 +52,7 @@
   overflow: hidden auto; /* the terminal fits, a list of projects may not */
   padding: 15px 4px 12px 22.5px;
   border: 1.5px solid var(--color-edge);
-  border-radius: 16px 0;
-  corner-shape: bevel;
+  border-radius: 8px;
   background: var(--color-surface-1);
 }
 .start-in {
@@ -62,7 +60,9 @@
   margin-top: 14px;
   padding-right: 20px;
 
+  & .row svg { flex: none; border-radius: 3px; }
   & > h2 {
+    font: 500 22px/1.3 var(--journal-serif);
     margin-bottom: 6px;
   }
   & li {
@@ -132,14 +132,13 @@
     }
   }
 }
-/* One session or job: its window, its name, its folder, its state. */
+/* The status indicator accompanies a written state. */
 .session {
   position: relative;
   margin-bottom: 12px;
   padding: 12px 12px 13px 44px;
   border: 2px solid transparent;
-  border-radius: 10px 0;
-  corner-shape: bevel;
+  border-radius: 8px;
   color: var(--color-muted);
   font-size: var(--text-xs);
   line-height: 20px;
@@ -176,8 +175,7 @@ ul:not(.runs *) > .session {
       content: "";
       position: absolute;
       inset: -2px;
-      border-radius: 10px 0;
-      corner-shape: bevel;
+      border-radius: 8px;
     }
     &:focus-visible {
       outline: 0;
@@ -203,34 +201,19 @@ ul:not(.runs *) > .session {
     & .name:focus-visible::after {
       outline-offset: -6px; /* inside the frame it already has */
     }
-    /* Two short struts hold it. */
-    &::before {
-      content: "";
-      position: absolute;
-      top: 20px;
-      right: calc(100% + 2px);
-      bottom: 20px;
-      width: 28px;
-      border: solid var(--color-edge);
-      border-width: 4px 0;
-    }
   }
 }
 .lamp {
-  & .blinds {
-    fill: var(--color-bg);
-    opacity: 0.6;
-  }
-  &.city .bar {
-    stroke: var(--color-bg);
-    stroke-width: 1.6;
-  }
-  & .off {
-    fill: #1e2230;
-  }
-  & .frame {
-    stroke: var(--color-edge);
-    stroke-width: 1.5;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
+  border: 2px solid var(--color-outline-2);
+  border-radius: 50%;
+  &.lit {
+    border-color: var(--color-cyan);
+    background: var(--color-cyan);
+    box-shadow: 0 0 0 3px var(--color-surface-4);
   }
 }
 /* Running jobs keep their place at the foot while the list above scrolls. */
@@ -390,7 +373,7 @@ ul:not(.runs *) > .session {
 
       & > ul {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
         align-items: start;
         gap: 4px 20px;
         margin-inline: -16px calc(-4px - var(--scrollbar));
@@ -404,9 +387,6 @@ ul:not(.runs *) > .session {
       & > p {
         margin-right: 0;
       }
-      &.on::before {
-        content: none;
-      }
     }
     & .runs {
       margin: 0;
@@ -414,17 +394,13 @@ ul:not(.runs *) > .session {
       & ul {
         display: grid;
         margin-left: -16px;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
         gap: 0 20px;
       }
       & > .more {
         margin-left: 30px;
       }
     }
-  }
-  .app:has(.agents.attached) > .tabs,
-  .page:has(> .attached) > .acts {
-    display: none;
   }
 }
 @media (max-width: 819.98px) {
@@ -438,12 +414,8 @@ ul:not(.runs *) > .session {
     & > header {
       margin-bottom: 8px;
     }
-    /* The room runs from edge to edge. */
     & .room {
-      margin-inline: -20px;
-      padding: 7px 2px 5px 20px;
-      border-width: 1.5px 0;
-      border-radius: 0;
+      padding: 7px 2px 5px 9px;
     }
     & .dock {
       padding-top: 10px;

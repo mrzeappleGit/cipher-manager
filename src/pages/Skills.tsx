@@ -133,7 +133,7 @@ export default function SkillsPage() {
         ) : !data ? (
           <Loading label="Finding skills…" />
         ) : data.length === 0 ? (
-          <EmptyState title="No skills yet." hint="A skill is a Markdown file with a name and a description, saved as ~/.claude/skills/<name>/SKILL.md. Each one shows up here, ready to run.">
+          <EmptyState chapter="/skills" title="No skills yet." hint="A skill is a Markdown file with a name and a description, saved as ~/.claude/skills/<name>/SKILL.md. Each one shows up here, ready to run.">
             <Button onClick={() => gated(() => setCreator(true))}>New skill</Button>
           </EmptyState>
         ) : found.length === 0 ? (

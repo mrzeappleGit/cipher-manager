@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,22 +7,36 @@ plugins {
 
 android {
     namespace = "com.cipher.manager"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cipher.manager"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 8
-        versionName = "0.1.7"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "0.1.9"
+    }
+
+    // `-Pplay=<file.properties>` signs with your Play upload key, kept outside the repo:
+    // the file holds `password=`, the key is the .jks of the same name beside it.
+    val forPlay = project.hasProperty("play")
+    if (forPlay) {
+        val secrets = file(project.property("play")!!)
+        val key = Properties().apply { secrets.inputStream().use { load(it) } }
+        signingConfigs.create("play") {
+            storeFile = secrets.resolveSibling(secrets.nameWithoutExtension + ".jks")
+            storePassword = key.getProperty("password")
+            keyAlias = "upload"
+            keyPassword = key.getProperty("password")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Debug-signed so `assembleRelease` produces an installable APK
-            // without a keystore. Swap in a real signingConfig for the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Debug-signed by default, so `assembleRelease` produces an APK
+            // that installs over earlier debug-signed ones.
+            signingConfig = signingConfigs.getByName(if (forPlay) "play" else "debug")
         }
     }
     compileOptions {

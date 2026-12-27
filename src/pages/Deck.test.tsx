@@ -8,7 +8,7 @@ import { setModel, setSettings, settingsReady } from "../lib/settings";
 import { notify } from "../lib/toast";
 import DeckPage from "./Deck";
 
-vi.mock("../components/Layout", () => ({ Page: ({ children }: any) => <main>{children}</main>, Hero: ({ children }: any) => children }));
+vi.mock("../components/Layout", () => ({ Page: ({ children }: any) => <main>{children}</main> }));
 vi.mock("../lib/meetingRec", async (real) => ({ ...(await real<typeof import("../lib/meetingRec")>()), aiSummarize: vi.fn() }));
 vi.mock("../lib/deckStore", async (real) => ({ ...(await real<typeof import("../lib/deckStore")>()), useTodoStatus: vi.fn(() => "ready") }));
 vi.mock("../api", () => ({
@@ -57,6 +57,18 @@ it("counts two meetings in one hour as one booked hour and says what is late", a
   expect(row.textContent).toMatch(/^Late oneEvents, since .+, high, blocked, Sam, #external$/);
   fireEvent.click(row);
   expect(await screen.findByRole("dialog", { name: "Late one" })).toBeTruthy();
+});
+
+it("shows simultaneous events on separate lines and keeps all-day events available", async () => {
+  day("diary", [meeting("Planning day", 0, 24), meeting("Standup", 9, 10), meeting("Review", 9, 10)]);
+  const { container } = show();
+  const allDay = within(await screen.findByRole("list", { name: "All day" }));
+  const bars = [...container.querySelectorAll<HTMLElement>(".diary-bars i")];
+  expect(bars).toHaveLength(2);
+  expect(bars[0].style.left).toEqual(bars[1].style.left);
+  expect(bars[0].style.top).not.toEqual(bars[1].style.top);
+  fireEvent.click(allDay.getByRole("button", { name: /Planning day/ }));
+  expect(await screen.findByRole("dialog", { name: "Planning day" })).toBeTruthy();
 });
 
 it("names the next meeting once today's are over", async () => {

@@ -57,9 +57,11 @@ it("shows progress, due date, overdue state, engines, statuses and reasons", () 
   expect(screen.getByRole("heading", { name: "2. Stage 2" })).toBeTruthy();
   expect(screen.getByText(/^Overdue since/)).toBeTruthy();
   expect(document.querySelector("time")?.getAttribute("dateTime")).toBe("2026-12-01");
-  // The first stage is the lowest floor.
+  // Reading and tab order follow the sequence of approvals.
   const steps = within(screen.getByRole("list", { name: "Stages for Synthetic goal" })).getAllByRole("listitem");
-  expect(steps.map(s => s.getAttribute("data-state"))).toEqual(["waiting", "blocked", "complete"]);
+  expect(steps.map(s => s.getAttribute("data-state"))).toEqual(["complete", "blocked", "waiting"]);
+  expect(steps[1].getAttribute("aria-current")).toBe("step");
+  expect(steps[0].getAttribute("aria-current")).toBeNull();
   for (const t of ["Accepted, work by Claude", "Waiting on stage 1 review", "Waiting, then Gemini"]) expect(screen.getByText(t)).toBeTruthy();
 });
 

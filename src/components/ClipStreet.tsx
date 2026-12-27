@@ -1,23 +1,19 @@
-// The stream as a street (pages/Highlights.tsx). The geometry is in lib/clipStreet.ts, the colours in create.css.
+// Highlight cartridges. Height is the score, the ruler underneath is the recording time.
 
 import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { plate, platform } from "../lib/city";
 import type { clipStreet } from "../lib/clipStreet";
 import { cn } from "./ui";
 
-/** Low blocks behind the houses, drawn 1440 wide. They count nothing. */
-const FAR = "M0 0V-44H40V-66H104V-50H150V-76H214V0ZM326 0V-52H372V-78H424L436 -66V-58H470V-86H544V-60H566V0ZM692 0V-64H746V0ZM878 0V-58H924V-84L938 -98H982V0ZM1088 0V-54H1128V-82H1184V-60H1220V0ZM1330 0V-70H1398V-48H1440V0Z";
-const MID = "M0 0V-26H66V-38H132V-28H330V-40H404V-50H486V-34H570V-44H700V-36H760V-48H900V-42H960V-32H1096V-46H1158V-30H1352V-40H1440V0Z";
-
-/** From the street down to the line over a clip's column. */
+/** Distance from the ruler to the clip details. */
 export const RULE = 60;
 
 /**
- * `best` is lit, `over` is the clip that is pointed at here or below. `columns` are the lines over the columns under the street, where there are any.
- * One stop for the keyboard: the arrow keys go from house to house, Enter goes to the clip.
+ * `best` is lit, `over` is the clip that is pointed at here or below. `columns` are the lines above each clip description, where there are any.
+ * One stop for the keyboard: the arrow keys go between clips, Enter goes to the clip.
  */
-export function ClipStreet({ street, width, k, best, over, onOver, onPick, label, columns }: {
-  street: ReturnType<typeof clipStreet>; width: number; k: number; best: string; over: string | null; onOver: (id: string | null) => void; onPick: (id: string) => void;
+export function ClipStreet({ street, width, best, over, onOver, onPick, label, columns }: {
+  street: ReturnType<typeof clipStreet>; width: number; best: string; over: string | null; onOver: (id: string | null) => void; onPick: (id: string) => void;
   label: (id: string) => string; columns?: { x: number; w: number }[];
 }) {
   const { houses, boards, sky, rule, x } = street;
@@ -47,25 +43,26 @@ export function ClipStreet({ street, width, k, best, over, onOver, onPick, label
     .filter((m) => !columns || !houses.some((h) => Math.abs(h.from - x(m)) < 4))
     .map((m) => `M${x(m)} 0v${m % rule.step === 0 ? 12 : m % rule.long === 0 ? 8 : 5}`).join("");
   const figures = Array.from({ length: Math.round(rule.minutes / rule.step) + 1 }, (_, i) => i * rule.step);
-  const town = 1440 * k;
 
   return (
-    <div className="clip-street" style={{ height: sky + (columns ? RULE + 1 : 36) }}>
-      <svg className="city" width={width} height={sky + RULE + 1} aria-hidden="true">
+    <div className="clip-street journal-night" style={{ height: sky + (columns ? RULE + 1 : 36) }}>
+      <svg fill="none" width={width} height={sky + RULE + 1} aria-hidden="true">
         <g transform={`translate(0 ${sky})`}>
-          {Array.from({ length: Math.ceil(width / town) }, (_, i) => (
-            <g key={i} transform={`translate(${i * town} 0) scale(${k})`}><path className="far" d={FAR} /><path className="mid" d={MID} /></g>
-          ))}
-          {last(houses).map((h) => (
-            <g key={h.id} className={cn("house clip-house", look(h.id))} transform={`translate(${h.x} 0) scale(${h.scale})`}>
-              <path className="kit" d={h.paths.kit} />
-              <path d={h.paths.outline} style={{ fill: h.paths.face }} />
-              <path className="trim" d={h.paths.trim} />
-              <path className="dark" d={h.paths.windows} />
-              <path d={h.paths.blinds} style={{ fill: h.paths.face }} opacity=".6" />
-              <path d={h.paths.bars} stroke={h.paths.face} strokeWidth="1.6" />
-              <path className="walls" d={h.paths.outline} />
-              <path className="roof" d={h.paths.roof} />
+          {last(houses).map(({ id: name, x, w, h }) => (
+            <g key={name} className={cn("clip-case", look(name))} transform={`translate(${x} ${-h})`}>
+              <rect className="shell" width={w} height={h} rx={Math.min(5, w / 5)} />
+              {h >= 22 && w >= 16 && (
+                <>
+                  <path d={`M4 5H${w - 4} M4 8H${w - 4}`} stroke="currentColor" opacity=".65" />
+                  <path d={`M${w * .2} ${h - 4}h${w * .6}`} stroke="#ffd085" strokeWidth="3" strokeDasharray="3 2" />
+                </>
+              )}
+              {h > 36 && w > 27 && (
+                <g transform={`translate(${w / 2} ${h / 2 + 2})`}>
+                  <rect x={5 - w / 2} y={11 - h / 2} width={w - 10} height={h - 23} fill="#0d1c32" rx="2" />
+                  <path d="M-3 -5L5 0L-3 5Z" fill="currentColor" />
+                </g>
+              )}
             </g>
           ))}
           <path className="marks" d={marks} />
@@ -87,7 +84,7 @@ export function ClipStreet({ street, width, k, best, over, onOver, onPick, label
       </svg>
       <ul
         role="listbox"
-        aria-label="Clips on the street, by time"
+        aria-label="Clips by recording time"
         tabIndex={0}
         aria-activedescendant={focused && at >= 0 ? `${id}-${at}` : undefined}
         style={{ height: sky + 6 }}

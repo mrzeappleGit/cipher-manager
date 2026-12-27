@@ -2,7 +2,7 @@
 
 A Windows AI workspace for missions, project knowledge, and agent execution. Keep an objective, its plan, selected sources, conversation, and results together. Built with Tauri 2, React and Rust. Licensed under [MIT](LICENSE).
 
-![The Today page: the next meeting, a skyline with one lit window per agent session, the open mission and what needs you.](.github/assets/today.png)
+![The Today page: projects as cartridges on a shelf, above an open journal with where you stopped, the next steps and a result to review.](.github/assets/today.png)
 
 The first downloadable release targets **Windows x64**. Android, Even G2 and Stream Deck companion source is included for experimentation; those companions are not part of the supported Windows installer.
 
@@ -30,15 +30,15 @@ All pictures on this page show invented sample data.
 
 A mission with its plan, sources and shared project brief:
 
-![A mission that is ready to review: four of five steps are ticked off, next to its details and sources.](.github/assets/mission.png)
+![A mission that is ready to review: four of five steps are ticked off, next to its details, its sources and the shared project brief.](.github/assets/mission.png)
 
 Calendar and tasks:
 
-![The day as a train line with a stop for each meeting. Overdue tasks, today's tasks and a personal list are below.](.github/assets/calendar.png)
+![The day as a bar with a block for each meeting, then the meetings with the free time between them. Overdue tasks, today's tasks and a personal list are below.](.github/assets/calendar.png)
 
 Token usage:
 
-![Tokens per day over 28 days, drawn as buildings with lit windows, then the split by model and the weekly totals.](.github/assets/usage.png)
+![Tokens per day over 28 days, drawn as columns of blocks, then the split by model and the weekly totals.](.github/assets/usage.png)
 
 ## Install and first launch
 

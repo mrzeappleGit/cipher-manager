@@ -2,7 +2,7 @@ import { SquareTerminal } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { api, isSnapshot, isTauri } from "../api";
-import { StreetUnit, TokenStreet, TokenWeeks, useStreet } from "../components/charts";
+import { DailyUnit, TokenDays, TokenWeeks, useDailyTokens } from "../components/charts";
 import { CreatorCard } from "../components/CreatorCard";
 import { Directives } from "../components/Directives";
 import { Insights } from "../components/Insights";
@@ -68,18 +68,17 @@ function Report({ usage }: { usage: UsageStats }) {
   const width = size.width - 2 * marginOf(size);
   const half = phone ? width : Math.floor(width * 0.49);
   const weeks = phone ? 2 : 4;
-  const street = useStreet(usage.byDay, { weeks, now, width, high: Math.max(210, Math.min(420, size.height - 610)) });
+  const daily = useDailyTokens(usage.byDay, { weeks, now, width, high: Math.max(180, Math.min(260, size.height - 610)) });
   const active = usage.byDay.filter((d) => tokenTotal(d.tokens) > 0).length;
 
   return (
     <>
       <div className="usage-head">
-        <p className="total">{formatCompact(street.all.reduce((n, d) => n + d.tokens, 0))}</p>
+        <div className="total">
+          <span>{formatCompact(daily.all.reduce((n, d) => n + d.tokens, 0))}</span>
+          <h2>tokens in {weeks * 7} days</h2>
+        </div>
         <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-            <h2>tokens in {weeks * 7} days</h2>
-            {usage.byDay.length > 0 && <StreetUnit of={street} />}
-          </div>
           <p>
             {recent && <><b>{formatCompact(tokenTotal(recent.h5.tokens))}</b> in the last 5 hours, <b>{formatCompact(tokenTotal(recent.h24.tokens))}</b> in the last 24 hours, </>}
             <b>{formatCompact(tokenTotal(tokens))}</b> in all{usage.firstActivity && ` since ${formatDate(usage.firstActivity)}`} ({formatCompact(tokenTotal(tokens) - tokens.output)} input with cache, {formatCompact(tokens.output)} output)
@@ -101,7 +100,13 @@ function Report({ usage }: { usage: UsageStats }) {
         </div>
       </div>
 
-      {usage.byDay.length > 0 && <TokenStreet of={street} />}
+      {usage.byDay.length > 0 && <section className="usage-chart">
+        <header>
+          <h2>Daily activity</h2>
+          <DailyUnit of={daily} />
+        </header>
+        <TokenDays of={daily} />
+      </section>}
 
       <div className="usage-halves" style={{ "--right-half": `${half}px` } as CSSProperties}>
         <Ranking usage={usage} />

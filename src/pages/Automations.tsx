@@ -131,7 +131,7 @@ export function AutomationTable({ history, onGate, onAdd }: { history: HistorySt
 
   if (automations.length === 0) {
     return (
-      <EmptyState title="No automations yet." hint="Schedule a prompt or a skill to run once a day at a set time while the app is open, for example a morning brief.">
+      <EmptyState chapter="/automations" title="No automations yet." hint="Schedule a prompt or a skill to run once a day at a set time while the app is open, for example a morning brief.">
         <Button disabled={isSnapshot()} onClick={onAdd}>Add automation</Button>
       </EmptyState>
     );

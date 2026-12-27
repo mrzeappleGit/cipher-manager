@@ -1,4 +1,4 @@
-/* The frame round every page: one row of words, the day as a thin track, eight signs, and the names of the place's pages. The rules are in DESIGN.md. */
+/* The journal frame, its navigation, and the panels that float over it. */
 
 /* Status marks: shape first, then colour, right before the word they belong to. */
 .st {
@@ -184,8 +184,7 @@ kbd {
   height: var(--words, 36px);
   padding: 0 14px;
   border: 1.5px solid var(--color-outline-2);
-  border-radius: 8px 0;
-  corner-shape: bevel;
+  border-radius: 8px;
   background: var(--color-bg);
   color: var(--color-muted);
   font-size: var(--text-base);
@@ -245,8 +244,7 @@ kbd {
     width: 100%;
     height: var(--sign);
     border: 1.5px solid var(--color-edge);
-    border-radius: 10px 0;
-    corner-shape: bevel;
+    border-radius: 10px;
     background: var(--color-surface-1);
     font-weight: 500;
     white-space: nowrap;
@@ -369,83 +367,12 @@ kbd {
   }
 }
 
-/* A page with a city. The city, the signs and the page scroll together, the signs stop below the head. */
-.app.city-page {
-  --right: var(--in);
-  --sign: 44px;
-  display: block;
-  overflow: hidden auto;
-  scrollbar-gutter: stable;
-  scroll-padding-block: calc(var(--rail) + 74px) 12px;
-
-  &:has(> main > .corner > ul) {
-    scroll-padding-bottom: var(--cards);
-  }
-  & > .top {
-    margin-bottom: calc(-6px - var(--rail)); /* the city begins at the window's edge */
-  }
-  & > .signs {
-    position: sticky;
-    top: var(--rail);
-    padding-block: 10px 12px;
-    border-top: 2px solid var(--color-steel);
-
-    & li::before {
-      top: -10px;
-      height: 10px;
-    }
-    & :is(a, button) {
-      font-size: 17px;
-    }
-  }
-  & > main {
-    overflow: visible;
-    padding-top: 20px;
-  }
-  &.docked > .top {
-    position: sticky;
-    top: 0;
-  }
-  /* Up there only what is not part of the picture. The clock and, on Today, the field stand in it. */
-  &:not(.docked) > .top {
-    background: none;
-    pointer-events: none;
-
-    & > .city,
-    & :is(.clock, .day) {
-      display: none;
-    }
-    & .words > :is(.ask, .states) {
-      pointer-events: auto;
-    }
-    & .states {
-      margin: 0 -10px 0 auto;
-      padding: 4px 10px;
-      background: var(--color-bg);
-    }
-  }
-  &.home:not(.docked) > .top .ask {
-    display: none;
-  }
-}
-.hero {
-  display: none;
-
-  .city-page > & {
-    position: relative;
-    display: block;
-    min-height: calc(484px * var(--k) + 60px);
-    overflow-x: clip;
-  }
-}
-
 /* What stands over the page: solid, with an edge, never a shadow. */
 .floating {
   display: flex;
   flex-direction: column;
   border: 1.5px solid var(--color-outline-2);
-  border-radius: 8px 0;
-  corner-shape: bevel;
+  border-radius: 8px;
   background: var(--color-surface-1);
 }
 .corner {
@@ -568,20 +495,6 @@ kbd {
   }
   .signs :is(a, button) {
     font-size: var(--text-sm);
-  }
-  .app.city-page {
-    --sign: 36px;
-
-    & > .signs {
-      padding-bottom: 8px;
-
-      & :is(a, button) {
-        font-size: var(--text-sm);
-      }
-    }
-    & > main {
-      padding-top: 14px;
-    }
   }
   .tabs {
     padding-top: 12px;
@@ -731,50 +644,7 @@ kbd {
     margin: 0;
   }
 
-  /* Today has the time in its picture, and Cipher in its field. Only what is true right now stands above them, until they have scrolled away. */
-  .app.city-page {
-    padding-bottom: var(--foot);
-    scroll-padding-block: 12px calc(var(--foot) + 12px);
-
-    & > .top {
-      margin: 0;
-      pointer-events: auto;
-    }
-    &:not(.docked) > .top {
-      &:not(:has(.states > *)) {
-        display: none;
-      }
-      & :is(.clock, .day, .cipher) {
-        display: none;
-      }
-    }
-    /* Over the page, not in it: the page would jump, and the track with it. */
-    &.docked > .top {
-      position: fixed;
-      inset: 0 0 auto;
-
-      &:has(.states > *) + .hero {
-        margin-top: 50px;
-      }
-    }
-    &:not(.docked) > .top .states {
-      margin: 0;
-      padding: 0;
-    }
-    & > .hero {
-      min-height: 0;
-    }
-    & > .signs {
-      position: fixed;
-      inset: auto 0 0;
-      padding-block: 10px 0;
-
-      & :is(a, button) {
-        font-size: var(--text-xs);
-      }
-    }
-  }
-  .app.menu-open > :is(main, .hero) {
+  .app.menu-open > main {
     display: none;
   }
   .all {

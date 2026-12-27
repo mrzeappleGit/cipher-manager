@@ -1,19 +1,15 @@
-# cipherManager 0.3.0-beta.1
+# cipherManager 0.3.0-beta.2
 
 Windows x64 beta for local agent history, notes and interactive sessions.
 
-New since 0.2.0-beta.1:
+New since 0.3.0-beta.1:
 
-- The whole interface is redrawn as a city at night.
-- Ask Cipher is one conversation on its own page, in the Ctrl+K field on every page and on paired devices. It can use the app's own tools. Small changes need Acting mode, and scripts and jobs ask you first.
-- Missions keep a goal, its plan, chosen sources, runs and results together.
-- On the desktop, a private work history on this PC lets you pick up where you left off, see how projects connect and ask about your own work with linked sources. Each source starts off.
-- CipherMonitor shows provider usage, cost estimates, history and plan limits, with a tray icon, a desktop avatar and alerts.
-- Automations show their latest outcome, back off after failed starts and can file their results in your notes folder.
-- Meeting reminders, a morning rundown and an end-of-day recap can be spoken through Home Assistant.
-- A phone can reach the app through a server you control. Every address on that route needs the access token or, for the read-only widget and glasses pages, the token of a device you paired.
-- Codex entries use saved conversation titles, including renames, across Projects, session details and search.
-- Updated packages with known security problems. Proton mail support is gone.
+- A new look, the Cartridge Journal, replaces the city. Today shows your projects as cartridges on a shelf above an open journal: where you stopped on the left, the next step and its checklist on the right.
+- Dark mode. Switch between ivory and dark pages in the header, under More on a phone or in Settings. Each device remembers its own choice.
+- The pages of a place are illustrated tabs, and the buttons of a page stand beside its title.
+- Meetings at the same time have separate lines in the calendar.
+- The desktop app can show a summary of pull request reviews from a Patchrook dashboard on your own Tailscale network. It is off until you enter an address.
+- The Android source can copy a calendar feed into the phone's own calendar app. It needs cipherManager's calendar exporter, which is not part of this source.
 
 ## Installation and limitations
 

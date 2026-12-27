@@ -58,7 +58,8 @@ it("preserves separate identities for identical names and gives each its own pla
   expect(new Set(projects.map(p=>p.name)).size).toBe(projects.length);
   render(view(s));
   expect(within(screen.getByLabelText("Go to project")).getAllByRole("option")).toHaveLength(projects.length);
-  // On the map each has a house, or is counted among the dark ones behind.
+  expect(screen.getByRole("heading", { level: 1, name: "Project map" })).toBeVisible();
+  // Quiet projects beyond the initial shelf remain available from the picker.
   const houses = within(screen.getByRole("listbox",{name:"Projects on the map"})).getAllByRole("option");
   expect(new Set(houses.map(h=>h.style.left)).size).toBe(houses.length);
   expect(houses.length).toBeLessThan(projects.length);
@@ -226,7 +227,7 @@ it("edits directional dependencies by private ID and offers no write on a paused
   expect(screen.queryByLabelText("Relationship type")).toBeNull();
 });
 
-it("keeps every house in its place while you search, and shows all work again from a dark one",()=>{
+it("keeps cartridge positions fixed while searching and clears the filter from a dimmed project",()=>{
   render(view(sample()));
   const places=()=>screen.getAllByRole("option").filter(o=>o.closest("[role=listbox]")).map(o=>o.style.left);
   const before=places();
@@ -240,7 +241,7 @@ it("keeps every house in its place while you search, and shows all work again fr
   expect(screen.getByRole("heading",{name:"Clips"})).toBeInTheDocument();
 });
 
-it("counts a kind of work on the boards and opens it beside the project",()=>{
+it("counts a kind of work on the cartridges and opens it beside the project",()=>{
   render(view(sample()));
   fireEvent.click(screen.getByRole("button",{name:/^Conversations/}));
   expect(house(/^Studio, 1 conversation/)).toBeInTheDocument();

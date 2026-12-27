@@ -56,7 +56,7 @@ export function storeResult(key: string, data: unknown) {
  * runs once; navigating away and back reuses the cached value (no spinner, no
  * refetch). Multiple mounted hooks with the same key share the fetch and stay in
  * sync. `reload()` busts this key and refetches; `refresh()` refetches silently. */
-export function useCachedAsync<T>(key: string, fn: () => Promise<T>) {
+export function useCachedAsync<T>(key: string, fn: () => Promise<T>, enabled = true) {
   const has = asyncCache.has(key);
   const [state, setState] = useState<AsyncState<T>>({
     data: has ? (asyncCache.get(key) as T) : null,
@@ -81,6 +81,7 @@ export function useCachedAsync<T>(key: string, fn: () => Promise<T>) {
       setState({ data: asyncCache.get(key) as T, error: null, loading: false });
       return;
     }
+    if (!enabled) return; // Allow cached reads while the user is still choosing a project.
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     let p = asyncPending.get(key) as Promise<T> | undefined;
@@ -99,7 +100,7 @@ export function useCachedAsync<T>(key: string, fn: () => Promise<T>) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, nonce]);
+  }, [key, nonce, enabled]);
 
   return {
     ...state,

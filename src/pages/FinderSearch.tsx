@@ -180,7 +180,7 @@ export default function FinderSearch() {
 
   return (
     <div
-      className="flex h-screen w-screen flex-col overflow-hidden"
+      className="journal-paper flex h-screen w-screen flex-col overflow-hidden"
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.preventDefault();
@@ -190,7 +190,7 @@ export default function FinderSearch() {
       {/* The whole strip drags the window, the controls inside don't. */}
       <header data-tauri-drag-region="deep" className="flex flex-none flex-wrap items-center gap-x-8 gap-y-2 pb-2.5 pl-6 pr-3 pt-3.5 sm:flex-nowrap">
         <div className="mr-auto min-w-46">
-          <h1 className="text-xl font-medium">Universal search</h1>
+          <h1 className="font-[family-name:var(--journal-serif)] text-xl">Universal search</h1>
           <div className="flex min-h-5.25 gap-4 text-muted">
             <span role="status">
               {tooShort ? "Type two letters or more" : results.length > 0 ? `${results.length} ${results.length === 1 ? "item" : "items"}${late}` : !loading && <span className="sr-only">{desktopOnly ? "Only in the desktop app" : issues.length > 0 ? "Search incomplete" : "No matches"}</span>}

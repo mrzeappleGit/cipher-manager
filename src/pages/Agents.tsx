@@ -6,7 +6,7 @@ import { Terminal, type ITheme } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import { api, isTauri } from "../api";
-import { Light } from "../components/City";
+import { cartridgeStyle, LabelArt } from "../components/CartridgeArt";
 import { Page } from "../components/Layout";
 import { TerminalInput } from "../components/TerminalInput";
 import { Button, Choice, cn, EmptyState, ErrorState, Field, Loading, Modal, settleFocus, type Option } from "../components/ui";
@@ -293,7 +293,7 @@ function AgentTerminal({
 
   return (
     <div className="terminal">
-      <div className="room">
+      <div className="room journal-night">
         {/* The terminal draws its own scroll bar: made as thin as the app's. */}
         <div ref={containerRef} className="h-full overflow-hidden [&_.slider]:rounded-full [&_.slider]:border-4 [&_.slider]:border-transparent [&_.slider]:bg-clip-padding!" />
       </div>
@@ -320,13 +320,8 @@ function AgentTerminal({
   );
 }
 
-/** The two panes of a window in the city: lit while it runs. No two blinds in a row are alike. */
-const Pane = ({ lit, blind = 0 }: { lit: boolean; blind?: number }) => (
-  <svg className="city lamp" width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
-    {lit ? <Light d="M0 0h14v18H0z" /> : <><path className="off" d="M0 0h14v18H0z" /><path className="frame" d="M-2.75-2.75h19.5v23.5h-19.5z" /></>}
-    {lit && blind > 0 && <path className="blinds" d={`M0 0h14v${blind}H0z`} />}
-    <path className="bar" d="M0 7.5h14" />
-  </svg>
+const SessionLamp = ({ lit }: { lit: boolean }) => (
+  <span className={cn("lamp", lit && "lit")} aria-hidden="true" />
 );
 
 const SessionState = ({ s }: { s: AgentSessionInfo }) => (
@@ -352,7 +347,7 @@ function RunningJobs({ projects }: { projects: ProjectSummary[] }) {
           const last = j.output.split("\n").filter((l) => l.trim()).pop();
           return (
             <li key={j.id} className="session">
-              <Pane lit blind={7} />
+              <SessionLamp lit />
               <div className="flex items-baseline justify-between gap-3">
                 <button type="button" className="name" title="Show it in Jobs" onClick={() => openJobs(j.id)}><span className="line-clamp-2">{j.label}</span></button>
                 <button type="button" className="link flex-none text-error" aria-label={`Stop run: ${j.label}`} onClick={() => void cancelJob(j.id)}>Stop run</button>
@@ -479,13 +474,13 @@ export default function AgentsPage() {
       fixed
       title="Agents"
       subtitle={some && ABOUT}
-      actions={some && <><span className="mr-1 text-sm text-muted">Lit means running</span>{newSession}</>}
+      actions={some && <><span className="mr-1 text-sm text-muted">Filled dot means running</span>{newSession}</>}
     >
       <div ref={page} tabIndex={-1} className={cn("agents", selected ? "attached" : some && "listed")}>
         {selected && (
           <header>
             <button ref={backRef} type="button" className="btn" aria-label="All sessions" onClick={() => show(null)}><ChevronLeft />Sessions</button>
-            <Pane lit={selected.status === "running"} />
+            <SessionLamp lit={selected.status === "running"} />
             <div className="min-w-0">
               <h2 className="truncate" title={sessionTitle(selected)}>{sessionTitle(selected)}</h2>
               <p className="truncate"><SessionState s={selected} /></p>
@@ -495,12 +490,12 @@ export default function AgentsPage() {
         <div className="side">
           {some && (
             <ul ref={listRef} aria-label="Sessions">
-              {sessions.map((s, i) => {
+              {sessions.map((s) => {
                 const title = sessionTitle(s);
                 const running = s.status === "running";
                 return (
                   <li key={s.id} className={cn("session", s.id === selectedId && "on")}>
-                    <Pane lit={running} blind={i % 3 === 1 ? 5 : 0} />
+                    <SessionLamp lit={running} />
                     <button type="button" aria-current={s.id === selectedId || undefined} aria-describedby={`about-${s.id}`} className="name" onClick={() => show(s.id)}>
                       <span className="line-clamp-2" title={title}>{title}</span>
                     </button>
@@ -527,7 +522,7 @@ export default function AgentsPage() {
               {some ? (
                 <EmptyState title={settings.actingMode ? "No session attached. Pick one on the right, or start a new one." : "No session attached. Pick one on the right."} hint={LASTING} />
               ) : sessions ? (
-                <EmptyState title="No agent sessions yet." hint={settings.actingMode ? LASTING : `${LASTING} Acting mode is off, so none can be started here.`}>
+                <EmptyState chapter="/agents" title="No agent sessions yet." hint={settings.actingMode ? LASTING : `${LASTING} Acting mode is off, so none can be started here.`}>
                   {newSession || <Link to="/settings?tab=ai" className="btn">Turn it on in Settings</Link>}
                 </EmptyState>
               ) : listError ? (
@@ -544,6 +539,7 @@ export default function AgentsPage() {
                     {recent.map((p) => (
                       <li key={p.id}>
                         <button type="button" className="row" title={p.path} onClick={() => { setNewCwd(p.path); setAdding(true); }}>
+                          <LabelArt art={cartridgeStyle(p.name).art} width={50} height={23} />
                           <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                           <span className="flex-none text-sm text-muted">{formatRelative(p.lastActivity)}</span>
                         </button>

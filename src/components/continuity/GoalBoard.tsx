@@ -2,11 +2,10 @@ import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { formatDate } from "../../lib/format";
-import { useWindowSize } from "../../lib/frame";
 import { MISSION_STATE, type Mission } from "../../lib/missions";
 import { notify } from "../../lib/toast";
 import { Button, cn, Field, IconButton, Modal, Notice, Press, Status } from "../ui";
-import { GoalStreet, type FloorKind } from "./GoalStreet";
+import { GoalStamp } from "./GoalStreet";
 
 type Engine = "claude" | "codex" | "gemini";
 export type GoalDraft = { title: string; due: string; cwd: string; stages: { title: string; objective: string; engine: Engine }[] };
@@ -16,7 +15,7 @@ export type GoalView = {
 };
 type Props = {
   goals: GoalView[]; defaultCwd: string; busy: boolean; creating: boolean;
-  /** The button that stands on the empty street. */
+  /** Shown here when there are no active goals. */
   newGoal?: ReactNode;
   /** The missions couldn't be read, so nobody knows if there are goals. */
   unread?: boolean;
@@ -44,7 +43,7 @@ const state = (s: Stage) => s.complete ? "complete" : s.running ? "running" : s.
 /** The first stage that waits for you. What it needs is the one main button of the page. */
 export const firstWaiting = (goals: GoalView[]) => goals.filter(g => !g.archived).flatMap(g => g.stages).find(s => state(s) === "ready")?.id;
 
-/** What stands under the title of a floor. `needs`: it waits for you. `current` is the first stage that is not accepted. */
+/** The note under each stage. `needs`: it waits for you. `current` is the first stage that is not accepted. */
 export function sayStage(s: Stage, current: boolean): { words: string; needs?: boolean; failed?: boolean } {
   const who = ENGINES[s.engine] ?? s.engine;
   if (s.complete) return { words: "Accepted" };
@@ -62,20 +61,15 @@ export function sayStage(s: Stage, current: boolean): { words: string; needs?: b
 /** The first stage that is not accepted: -1 when all are. */
 const nextOf = (g: GoalView) => g.stages.findIndex(s => !s.complete);
 const working = (s: Stage) => s.running && s.run !== "uncertain";
-const floorOf = (s: Stage, current: boolean): FloorKind => s.complete ? "accepted"
+const stageKind = (s: Stage, current: boolean) => s.complete ? "accepted"
   : working(s) || (s.status === "review" && current) ? "open"
   : (s.status === "blocked" && current) || s.running ? "failed"
   : current || state(s) === "ready" ? "launch" : "waiting";
 
 export function GoalBoard({ goals, defaultCwd, busy, creating, newGoal, unread, error, onClose, onCreate, onReview, onArchive }: Props) {
-  const { height } = useWindowSize();
-  const rise = height < 720 ? 84 : 132;
   const active = goals.filter(g => !g.archived);
   const archived = goals.filter(g => g.archived);
   const first = firstWaiting(goals);
-  // A crane stands where an agent is working, and otherwise at the stage that is due next.
-  const busySites = active.filter(g => g.stages.some(working));
-  const cranes = busySites.length ? busySites : active.filter(g => g.stages.some(s => s.id === first));
   return (
     <div className="space-y-9">
       {creating && (
@@ -90,25 +84,21 @@ export function GoalBoard({ goals, defaultCwd, busy, creating, newGoal, unread, 
       )}
 
       <section aria-labelledby="active-goals">
-        <h2 id="active-goals" tabIndex={-1} className="sr-only">Active goals ({active.length})</h2>
-        <GoalStreet
-          rise={rise}
-          sites={active.map(g => ({ id: g.id, look: goals.indexOf(g), crane: cranes.includes(g), floors: g.stages.map((s, i) => floorOf(s, i === nextOf(g))) }))}
-          legend={active.length > 0 && "One building is one goal, one floor is one stage, lit once it is accepted."}
-        >
-          {active.length ? (
-            <ul className="sites">
-              {active.map(g => <Goal key={g.id} goal={g} busy={busy} main={creating ? undefined : first} rise={cranes.includes(g) ? rise : undefined} onReview={onReview} onArchive={onArchive} />)}
-            </ul>
-          ) : (
-            <div className="empty-lot">
+        <h2 id="active-goals" tabIndex={-1} className={active.length ? "goal-index" : "sr-only"}>Active goals ({active.length})</h2>
+        {active.length ? (
+          <ul className="goal-sheets">
+            {active.map(g => <Goal key={g.id} goal={g} busy={busy} main={creating ? undefined : first} onReview={onReview} onArchive={onArchive} />)}
+          </ul>
+        ) : (
+          <div className="goal-empty">
+            <GoalStamp />
+            <div>
               <h3>{unread ? "Your goals can't be shown right now." : "No active goals yet."}</h3>
-              <p>A goal is work that is too big for one run, split into stages: for example a plan, the build and a review.</p>
-              <p>Each goal becomes a building here, one floor for each stage. An agent starts a stage only after you approve it.</p>
+              <p>Split a goal into stages, such as planning, building and reviewing. You approve each stage before an agent starts work.</p>
               {newGoal}
             </div>
-          )}
-        </GoalStreet>
+          </div>
+        )}
       </section>
 
       {!!archived.length && (
@@ -130,23 +120,25 @@ export function GoalBoard({ goals, defaultCwd, busy, creating, newGoal, unread, 
 }
 const accepted = (g: GoalView) => `${g.stages.filter(s => s.complete).length} of ${g.stages.length} ${g.stages.length === 1 ? "stage" : "stages"} accepted`;
 
-function Goal({ goal, busy, main, rise, onReview, onArchive }: { goal: GoalView; busy: boolean; main?: string; rise?: number } & Pick<Props, "onReview" | "onArchive">) {
+function Goal({ goal, busy, main, onReview, onArchive }: { goal: GoalView; busy: boolean; main?: string } & Pick<Props, "onReview" | "onArchive">) {
   const heading = useId();
   const progress = pct(goal.progress);
   const running = goal.stages.some(s => s.running);
   const next = nextOf(goal);
-  // Who works on a stage is said where it matters: when it is not the one the current floor names.
+  // Who works on a stage is said where it matters: when it is not the one the current stage names.
   const mixed = next < 0 || goal.stages.some(s => s.engine !== goal.stages[next].engine);
   const due = localDay(goal.due) ? <time dateTime={goal.due}>{formatDate(goal.due)}</time> : goal.due;
   return (
-    <li data-site="" aria-labelledby={heading}>
-      <h3 id={heading} className="sr-only">{goal.title}</h3>
-      {/* As it stands: the last stage on top, and the keyboard goes down with the eye. */}
-      <ol reversed className="floors" style={rise ? { marginTop: rise } : undefined} aria-label={`Stages for ${goal.title}`}>
-        {goal.stages.map((s, i) => <Floor key={s.id} n={i + 1} stage={s} current={i === next} main={s.id === main} mixed={mixed} busy={busy} onReview={onReview} />).reverse()}
-      </ol>
-      <div className="goal">
-        <p className="name" aria-hidden="true">{goal.title}</p>
+    <li aria-labelledby={heading}>
+      <div className="goal-cover">
+        <GoalStamp />
+        <h3 id={heading}>{goal.title}</h3>
+        <span aria-hidden="true">{progress}%</span>
+      </div>
+      <div role="progressbar" aria-label={`Progress: ${goal.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="goal-progress">
+        <i style={{ width: `${progress}%` }} />
+      </div>
+      <div className="goal-meta">
         <p className="due">
           <span>
             {goal.due && (goal.overdue ? <span className="text-error">Overdue since {due}</span> : <>Due {due}</>)}{goal.due && ", "}
@@ -155,23 +147,25 @@ function Goal({ goal, busy, main, rise, onReview, onArchive }: { goal: GoalView;
           <Press type="button" className="link" disabled={busy || running} aria-label={`Archive goal: ${goal.title}`} onClick={() => onArchive(goal.id, true)}>Archive</Press>
         </p>
         {running && <p className="text-xs text-faint">Archive is unavailable while a stage is running.</p>}
-        <div role="progressbar" aria-label={`Progress: ${goal.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="sr-only" />
       </div>
+      <ol className="goal-stages" aria-label={`Stages for ${goal.title}`}>
+        {goal.stages.map((s, i) => <StageEntry key={s.id} n={i + 1} stage={s} current={i === next} main={s.id === main} mixed={mixed} busy={busy} onReview={onReview} />)}
+      </ol>
     </li>
   );
 }
 
-function Floor({ n, stage: s, current, main, mixed, busy, onReview }: { n: number; stage: Stage; current: boolean; main: boolean; mixed: boolean; busy: boolean } & Pick<Props, "onReview">) {
+function StageEntry({ n, stage: s, current, main, mixed, busy, onReview }: { n: number; stage: Stage; current: boolean; main: boolean; mixed: boolean; busy: boolean } & Pick<Props, "onReview">) {
   const st = state(s);
   const { words, needs, failed } = sayStage(s, current);
-  const kind = floorOf(s, current);
+  const kind = stageKind(s, current);
   const turn = current || st === "ready";
   const advice = st === "ready" && s.reason !== "Ready for approval." ? s.reason : ""; // the state above says that one already
   // With a result to look at, that comes before another launch.
   const result = st === "ready" && s.status === "review";
   const details = (look: string, label: string) => <Link className={look} to={`/missions/${encodeURIComponent(s.id)}`} aria-label={`Details and results: ${s.title}`}>{label}</Link>;
   return (
-    <li data-state={st} aria-current={current ? "step" : undefined} className={cn("floor", kind, turn && "turn")}>
+    <li data-state={st} aria-current={current ? "step" : undefined} className={cn("goal-stage", kind, turn && "turn")}>
       {/* The reasons speak of "stage 2". */}
       <h4 aria-label={`${n}. ${s.title}`}><span className="n">{n}</span>{s.title}</h4>
       <div className="says">
@@ -310,7 +304,7 @@ function GoalForm({ defaultCwd, busy, error, onCreate, onCancel, onSaved }:
           </Field>
         </div>
 
-        <div className="group-head mt-9">
+        <div className="group-head mt-9 flex-wrap">
           <h3 id={`${ids}-s`} tabIndex={-1}>Stages ({stages.length} of {MAX_STAGES})</h3>
           <div className="right"><Button type="button" size="sm" onClick={template} aria-describedby={`${ids}-t`}>Use plan, build and review</Button></div>
         </div>

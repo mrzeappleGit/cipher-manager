@@ -1,66 +1,3 @@
-/* Today: the words over its city, and the columns below it. Sizes over 26px grow and shrink with the city (--k). */
-.today-city {
-  & h1 {
-    position: absolute;
-    top: calc(14px + 86px * var(--k));
-    left: calc(var(--m) - 5px * var(--k));
-    font-size: calc(var(--big) * var(--k));
-    line-height: calc(66px * var(--k));
-    letter-spacing: -0.035em;
-    white-space: nowrap;
-  }
-  /* A long name takes three or four smaller lines in the room of two. */
-  &[style*="--big: 44px"] h1 {
-    line-height: calc(44px * var(--k));
-  }
-  &[style*="--big: 33px"] h1 {
-    line-height: calc(33px * var(--k));
-  }
-  & h1 > span > span {
-    display: block;
-  }
-  & .ask {
-    position: absolute;
-    top: calc(11px + 237px * var(--k));
-    left: var(--m);
-    width: calc(max(340px, 460px * var(--k)));
-    height: max(34px, 48px * var(--k));
-    padding-left: 20px;
-    font-size: 17px;
-  }
-}
-.stop:is(a, p) {
-  position: absolute;
-  top: calc(var(--ground) + 8px);
-  line-height: 21px;
-  font-weight: 500;
-  white-space: nowrap;
-
-  &.none {
-    color: var(--color-muted);
-    font-weight: 400;
-  }
-  &:is(a):hover {
-    text-decoration: underline 1px var(--color-cyan);
-    text-underline-offset: 4px;
-  }
-  & small {
-    color: var(--color-muted);
-    font-size: var(--text-sm);
-    font-weight: 400;
-  }
-  &.now {
-    font-weight: 600;
-
-    & small {
-      color: var(--color-cyan);
-    }
-  }
-  &.past,
-  &.past small {
-    color: var(--color-faint);
-  }
-}
 /* What leads a page: where it comes from, what was done, and the next step in big letters. */
 .lead {
   & > .about {
@@ -124,7 +61,7 @@
       position: absolute;
       inset: 0 auto 0 -24px;
       width: 2px;
-      background: #1b1f2b;
+      background: var(--color-outline);
     }
   }
   & .right {
@@ -223,7 +160,7 @@
   & i {
     width: 11px;
     height: 9px;
-    background: #1e2230;
+    background: var(--color-edge);
 
     &.on {
       background: var(--color-cyan);
@@ -273,58 +210,6 @@
 
       & > kbd {
         display: none;
-      }
-    }
-  }
-  .today-city {
-    & h1 {
-      position: static;
-      font-size: 2rem;
-      line-height: 35px;
-      white-space: normal;
-    }
-    & .clock {
-      top: 11px;
-      left: 20px;
-      font-size: var(--text-sm);
-      line-height: 20px;
-      letter-spacing: 0;
-
-      & time {
-        font-size: var(--text-h);
-        line-height: 26px;
-        letter-spacing: -0.015em;
-      }
-    }
-    & .count {
-      top: 68px;
-      left: 20px;
-      padding-right: 20px;
-    }
-    & .say {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px 20px;
-      padding: calc(var(--ground) + 12px) 20px 14px;
-
-      & > h1 {
-        flex: 1 1 190px;
-      }
-      & h1 > span:not(.sr-only) {
-        display: inline;
-      }
-      & > p {
-        padding-top: 6px;
-        line-height: 21px;
-        font-weight: 500;
-        color: var(--color-text);
-      }
-      & small {
-        color: var(--color-muted);
-        font-size: var(--text-sm);
-        font-weight: 400;
       }
     }
   }

@@ -7,8 +7,8 @@ import { Away } from "../components/continuity/Away";
 import { Proactive } from "../components/continuity/Proactive";
 import { ProjectMemory } from "../components/continuity/ProjectMemory";
 import { hasLead, Resume, stepClass } from "../components/continuity/Resume";
-import { AskField, Hero, Page } from "../components/Layout";
-import { TodayCity } from "../components/TodayCity";
+import { AskField, Page } from "../components/Layout";
+import { CartridgeJournal } from "../components/CartridgeJournal";
 import { Button, cn, Facts, focusGroup, IconButton, Notice, Section, Status, TryAgain } from "../components/ui";
 import { dismissAttention } from "../lib/attention";
 import { nextAutomationRun } from "../lib/automationForecast";
@@ -43,7 +43,8 @@ export default function Overview() {
   const { jobs, history, recovering, error: jobsError } = useJobs();
   const day = useDay();
   const { now } = day;
-  const { needs, running, projects } = useCity();
+  const city = useCity();
+  const { needs, running, projects } = city;
   const usage = useCachedAsync("usageStats", () => api.getUsageStats());
   const mode = useAsync(dataMode, []);
   const automations = useAutomations();
@@ -77,7 +78,7 @@ export default function Overview() {
   }
 
   const needsYou = (
-    <Section small title={<>Needs you{needs.length > 0 && <span className="needs ml-2.5">{needs.length}</span>}</>}>
+    <Section small title={<span id="needs-you" tabIndex={-1}>Needs you{needs.length > 0 && <span className="needs ml-2.5">{needs.length}</span>}</span>}>
       {needs.length === 0 && <p className="text-muted">Nothing right now.</p>}
       <ul className="waits">
         {urgent.map((i) => (
@@ -232,7 +233,7 @@ export default function Overview() {
 
   return (
     <Page>
-      <Hero><TodayCity /></Hero>
+      <CartridgeJournal city={city} day={day} locked={locked} />
       {(mode.data === "mock" || isSnapshot()) && (
         <Notice>{isSnapshot() ? "This is a saved snapshot. Open the desktop app to edit or start work." : "This is a preview with sample data. Your calendar and running work are only in the app."}</Notice>
       )}

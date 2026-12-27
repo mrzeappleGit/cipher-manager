@@ -6,10 +6,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ listProjects: vi.fn(), listApps: vi.fn(), searchFiles: vi.fn(), openPath: vi.fn(), openSearchWindow: vi.fn(), refresh: vi.fn() }));
 const mocks = vi.hoisted(() => ({ openJobs: vi.fn(), tell: vi.fn(), askWork: vi.fn(), createMission: vi.fn(() => ({ id: "m1" })), desktop: true, paused: false, collecting: false, dispatch: vi.fn(async () => {}) }));
-vi.mock("../api", () => ({ api, isSnapshot: () => false }));
+const patchrook = vi.hoisted(() => ({ url: "", openUrl: vi.fn(async () => {}) }));
+vi.mock("../api", () => ({ api: { ...api, openUrl: patchrook.openUrl }, isTauri: () => mocks.desktop, isSnapshot: () => false }));
 vi.mock("../lib/jobs", () => ({ openJobs: mocks.openJobs }));
-vi.mock("../lib/toast", () => ({ notify: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("../lib/settings", () => ({ getSettings: () => ({ workDir: "" }) }));
+vi.mock("../lib/toast", () => ({ notify: { error: vi.fn(), success: vi.fn() }, withToast: (p: Promise<void>) => p }));
+vi.mock("../lib/settings", () => ({ getSettings: () => ({ workDir: "" }), usePatchrookUrl: () => patchrook.url }));
 vi.mock("../lib/missions", () => ({ createMission: mocks.createMission, useMissionConnection: () => null }));
 vi.mock("../lib/shell", () => ({ useShell: () => ({ messages: [], busy: false }), newChat: vi.fn() }));
 vi.mock("../lib/continuity/client", () => ({ isContinuityDesktop: () => mocks.desktop, useContinuity: () => ({ paused: mocks.paused }), collecting: () => mocks.collecting, dispatch: mocks.dispatch }));
@@ -45,6 +46,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   mocks.desktop = true;
+  patchrook.url = "";
   mocks.paused = mocks.collecting = false;
   api.listProjects.mockResolvedValue([]);
   api.listApps.mockResolvedValue([]);
@@ -55,6 +57,24 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+it("opens the configured Patchrook dashboard from Ctrl+K without asking Cipher", async () => {
+  patchrook.url = "https://review.example.ts.net:8443/";
+  await mount();
+  type("Open Patchrook dashboard");
+  await settle();
+  expect(chosen()).toHaveTextContent("Open Patchrook dashboard");
+  key("Enter");
+  expect(patchrook.openUrl).toHaveBeenCalledWith(patchrook.url);
+  expect(mocks.tell).not.toHaveBeenCalled();
+});
+
+it("does not offer the dashboard until configured", async () => {
+  await mount();
+  type("Patchrook");
+  await settle();
+  expect(screen.queryByText("Open Patchrook dashboard")).toBeNull();
 });
 
 it("keeps the choice and the text as project and program results arrive", async () => {

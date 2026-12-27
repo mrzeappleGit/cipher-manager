@@ -70,7 +70,7 @@ export default function Monitor() {
           }
         />
       ) : (
-        <div className="space-y-9">
+        <div className="monitor-ledger space-y-9">
           {(stale || error || data.message) && (
             <Notice tone="warn" className="mb-7">
               <div role="status">
@@ -86,7 +86,7 @@ export default function Monitor() {
           {found.length > 0 && (
             <Section title="Recorded usage" right={<Choice label="Usage period" options={PERIODS} value={period} onChange={setPeriod} className="max-md:gap-x-4" />} className="max-md:[&>.group-head]:flex-wrap max-md:[&>.group-head>.right]:shrink">
               <div className="recorded">
-                {found.map((p, i) => <Provider key={p.id} provider={p} period={period} now={now} className={cn(i > 0 && "after-line", found.length < 3 && "early")} />)}
+                {found.map(p => <Provider key={p.id} provider={p} period={period} now={now} />)}
               </div>
             </Section>
           )}
@@ -99,7 +99,7 @@ export default function Monitor() {
                 ))}
               </div>
             )}
-            <p className="max-w-[60ch]">Costs are API token estimates, not subscription charges. History covers recorded local activity; missing or unpriced usage stays marked unavailable. Plan limits always show the current window.</p>
+            <p className="max-w-[60ch]">Estimates use API rates and exclude subscription charges. History covers recorded local activity. Missing or unpriced usage stays marked unavailable. Plan limits always show the current window.</p>
           </div>
         </div>
       )}
@@ -135,8 +135,8 @@ function Plan({ provider, windows, now }: { provider: MonitorProvider; windows: 
   // It can come with limits too, to say that they are not live.
   const message = [windows.length === 0 && "Current plan limits unavailable.", provider.limits_message].filter(Boolean).join(" ");
   return (
-    <div className={cn(PLAN, "pt-2")}>
-      <h3 className="py-2">{provider.name}</h3>
+    <div data-provider={provider.id} className={cn(PLAN, "pt-2")}>
+      <h3 className="plan-name py-2">{provider.name}</h3>
       <div>
         {message && <p className="max-w-[60ch] text-muted max-[1179px]:pb-1 min-[1180px]:py-2">{message}</p>}
         {windows.length > 0 && <ul>{windows.map((w, i) => <Limit key={`${w.label}-${i}`} provider={provider} window={w} now={now} />)}</ul>}
@@ -171,10 +171,10 @@ function Limit({ provider, window: w, now }: { provider: MonitorProvider; window
   );
 }
 
-function Provider({ provider: p, period, now, className }: { provider: MonitorProvider; period: MonitorPeriod; now: Date; className?: string }) {
+function Provider({ provider: p, period, now }: { provider: MonitorProvider; period: MonitorPeriod; now: Date }) {
   const usage = monitorUsage(p, period, now);
   return (
-    <section className={cn("min-w-0", className)}>
+    <section data-provider={p.id}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h3>{p.name}</h3>
         <span className="text-muted">{p.subtitle}{!usage.tokens_complete && ", partial coverage"}</span>

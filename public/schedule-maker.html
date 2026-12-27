@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="journal-paper">
 <head>
 <meta charset="utf-8">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <title>Schedule maker</title>
 <script>
+  // Follow the host without reloading the editor or changing the artwork it exports.
+  const host = parent.document.documentElement;
+  const syncTheme = () => { document.documentElement.dataset.theme = host.dataset.theme || 'light'; };
+  syncTheme();
+  const themeObserver = new MutationObserver(syncTheme);
+  themeObserver.observe(host, { attributes: true, attributeFilter: ['data-theme'] });
+  addEventListener('pagehide', () => themeObserver.disconnect(), { once: true });
   // Colours, fonts and controls are the app's own: its stylesheets go in here before the first paint.
   document.write([...parent.document.querySelectorAll('style, link[rel="stylesheet"]')].map(el => el.outerHTML).join(''));
 </script>

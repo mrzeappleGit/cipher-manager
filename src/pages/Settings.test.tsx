@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api } from "../api";
@@ -20,6 +20,9 @@ vi.mock("../api", async (original) => {
     isTauri: desktop,
     api: {
       ...real.api,
+      patchrookDashboardUrl: vi.fn(async (url = "") => url),
+      patchrookSummary: vi.fn(),
+      openUrl: vi.fn(async () => {}),
       secretPresence: async () => Object.fromEntries([...vault].map((id) => [id, true])),
       deleteSecret: vi.fn(async (id: string) => void vault.delete(id)),
       continuityRead: vi.fn(),
@@ -31,6 +34,33 @@ vi.mock("../api", async (original) => {
 beforeEach(() => settingsReady);
 afterEach(cleanup);
 const show = (tab: string) => render(<MemoryRouter initialEntries={[`/settings?tab=${tab}`]}><SettingsPage /></MemoryRouter>);
+
+it("saves a validated desktop address outside shared settings and removes it without contacting the watcher", async () => {
+  show("connections");
+  const field = screen.getByLabelText("Patchrook dashboard URL") as HTMLInputElement;
+  await waitFor(() => expect(field.disabled).toBe(false));
+  expect(field.value).toBe("");
+  expect(screen.getByText(/Tailscale Serve authenticates/)).toBeTruthy();
+  const form = field.closest("form")!;
+  const url = "https://review.example.ts.net:8443/";
+  fireEvent.change(field, { target: { value: url + "admin" } });
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  fireEvent.submit(form);
+  expect(api.patchrookDashboardUrl).not.toHaveBeenCalledWith(url + "admin");
+  fireEvent.change(field, { target: { value: url } });
+  fireEvent.submit(form);
+  const dashboard = await screen.findByRole("button", { name: "Open Patchrook dashboard" });
+  expect(api.patchrookDashboardUrl).toHaveBeenCalledWith(url);
+  expect(JSON.stringify(getSettings())).not.toContain(url);
+  expect(localStorage.getItem("cipher-manager.settings") ?? "").not.toContain(url);
+  fireEvent.click(dashboard);
+  expect(api.openUrl).toHaveBeenCalledWith(url);
+  fireEvent.change(field, { target: { value: "" } });
+  fireEvent.submit(form);
+  await waitFor(() => expect(api.patchrookDashboardUrl).toHaveBeenCalledWith(""));
+  expect(screen.queryByRole("button", { name: "Open Patchrook dashboard" })).toBeNull();
+  expect(api.patchrookSummary).not.toHaveBeenCalled();
+});
 
 it("knows a sign-in that is kept in the vault, and asks before it deletes it", async () => {
   vault.add("twitch-refresh-token");

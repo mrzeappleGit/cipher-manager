@@ -1,13 +1,13 @@
 # Windows release verification
 
-## Recorded beta validation: 0.3.0-beta.1
+## Recorded beta validation: 0.3.0-beta.2
 
 These checks ran on a local build of the released source. GitHub builds the published installer, and its hash is in `SHA256SUMS.txt`.
 
-- `npm run check`: passed (902 frontend tests, 6 source-export tests, 296 Rust library tests and 2 server tests). 24 Rust tests that need live services or tools were not run. npm audit reported no known vulnerabilities.
-- The tests of the usage monitor, the Even G2 app (6) and the Android app (22) passed. Nothing was tested on a phone or on glasses.
+- `npm run check`: passed (957 frontend tests, 6 source-export tests, 301 Rust library tests and 2 server tests). 24 Rust tests that need live services or tools were not run. npm audit reported no known vulnerabilities.
+- The tests of the usage monitor, the Even G2 app (6) and the Android app (28) passed. Nothing was tested on a phone or on glasses.
 - Isolated packaged-server smoke: passed on the build PC and against the installed copy in Windows Sandbox.
-- Windows Sandbox build 26100, without a network: installed 0.2.0-beta.1, upgraded to this version, installed it once more, opened 16 pages of the desktop app without script errors, and uninstalled. Sample settings survived the upgrade and the uninstall, and all programs were removed.
+- Windows Sandbox build 26100, without a network: installed 0.3.0-beta.1, upgraded to this version, installed it once more, opened 17 pages of the desktop app without script errors, and uninstalled. Sample settings survived the upgrade and the uninstall, and all programs were removed.
 
 The tray, audio, video, the wake word, live provider accounts and Windows Task Scheduler were not checked. They still need manual checks. Steps 2 and 5 below cover the tray and Task Scheduler; the others have no written steps yet.
 
@@ -16,7 +16,7 @@ The tray, audio, video, the wake word, live provider accounts and Windows Task S
 Run against the newly built or installed `serve.exe`, using Windows PowerShell 5.1 or newer:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-windows.ps1 -ServePath 'C:\path\to\serve.exe' -ExpectedVersion '0.3.0-beta.1'
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-windows.ps1 -ServePath 'C:\path\to\serve.exe' -ExpectedVersion '0.3.0-beta.2'
 ```
 
 Use the version of the artifact being checked. `-ExpectedVersion` is optional; without it the smoke checks that health reports a version, but does not compare it with a release tag. The script needs no Node.js, Rust toolchain, agent CLI, provider account or existing local server.

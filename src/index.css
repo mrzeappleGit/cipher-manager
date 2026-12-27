@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "./frame.css" layer(components);
-@import "./city.css" layer(components);
 @import "./today.css" layer(components);
 @import "./projects.css" layer(components);
 @import "./deck.css" layer(components);
@@ -12,6 +11,7 @@
 @import "./field.css" layer(components);
 @import "./map.css" layer(components);
 @import "./goals.css" layer(components);
+@import "./journal-workspace.css" layer(components);
 
 /* The rules behind this file are in DESIGN.md. The fonts ship with the app (licence: assets/fonts/OFL.txt). */
 @font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: block; src: url("./assets/fonts/geist.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -35,25 +35,26 @@
   --animate-*: initial;
   --ease-*: initial;
 
-  --color-bg: #0a0a0f; /* night: the page, fields, terminals */
-  --color-surface-1: #0e0f18; /* wall: signs, plates, dialogs, menus, whatever floats */
-  --color-surface-2: #171925; /* hovered */
-  --color-surface-3: #171925;
-  --color-surface-4: #07171b; /* glass: what is chosen */
-  --color-outline: #232a36; /* hairlines */
-  --color-outline-2: #5b6e85; /* edges of controls */
-  --color-edge: #3b4a5c; /* edges of quiet signs */
-  --color-steel: #2f3947; /* hangers, rails, struts */
-  --color-text: #ececf4;
-  --color-muted: #a9b4c4;
-  --color-faint: #8390a3;
-  --color-cyan: #00f5ff; /* light: now, here, the main button */
-  --color-on-cyan: #0a0a0f;
-  --color-away: #04a2aa; /* light of the projects that are not the chosen one */
-  --color-pink: #ff0055; /* needs you, and nothing else */
-  --color-good: #5be3c0;
-  --color-warn: #e8d27a;
-  --color-error: #ff6b98;
+  /* Navy workbench, used by the frame, the terminal and the small desktop windows. */
+  --color-bg: #0d1c32;
+  --color-surface-1: #112641;
+  --color-surface-2: #1d3a5e;
+  --color-surface-3: #243e61;
+  --color-surface-4: #103941;
+  --color-outline: #2e496b;
+  --color-outline-2: #718dac;
+  --color-edge: #456585;
+  --color-steel: #365774;
+  --color-text: #f3f6ff;
+  --color-muted: #bdcfe6;
+  --color-faint: #95aecb;
+  --color-cyan: #64f4d8;
+  --color-on-cyan: #0a172b;
+  --color-away: #45bbaa;
+  --color-pink: #ff92bf;
+  --color-good: #7de8c0;
+  --color-warn: #ffca89;
+  --color-error: #ff95ae;
 
   --font-body: "Geist", "Segoe UI", sans-serif;
   --font-display: var(--font-body);
@@ -81,15 +82,15 @@
   --text-3xl--line-height: calc(34 / 26);
   --text-3xl--letter-spacing: -0.02em;
 
-  /* Square, or cut (below). */
-  --radius: 0;
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --radius-3xl: 0;
+  /* Shared corners for fields and raised surfaces. */
+  --radius: 7px;
+  --radius-xs: 7px;
+  --radius-sm: 7px;
+  --radius-md: 7px;
+  --radius-lg: 7px;
+  --radius-xl: 7px;
+  --radius-2xl: 7px;
+  --radius-3xl: 7px;
 
   /* One line between phone and desktop, shared with the frame in frame.css and lib/frame.ts. */
   --breakpoint-md: 51.25rem;
@@ -102,10 +103,9 @@
   }
 }
 
-/* The corner of the house plates: upper left and lower right cut at 45 degrees. Where a browser can't cut, the same two are round. */
+/* Older components request a radius by size. */
 @utility cut-* {
-  border-radius: calc(--value(integer) * 1px) 0;
-  corner-shape: bevel;
+  border-radius: min(calc(--value(integer) * 1px), 10px);
 }
 
 @layer base {
@@ -271,8 +271,8 @@
     min-height: 36px;
     padding: 0 16px;
     border: 1.5px solid var(--color-outline-2);
-    border-radius: 8px 0;
-    corner-shape: bevel;
+    border-radius: 8px;
+
     background: var(--color-bg);
     color: var(--color-text);
     font-size: var(--text-sm);
@@ -299,8 +299,8 @@
     font-weight: 600;
 
     &:is(:hover, :active) {
-      border-color: color-mix(in srgb, var(--color-cyan), #fff 45%);
-      background: color-mix(in srgb, var(--color-cyan), #fff 45%);
+      border-color: color-mix(in srgb, var(--color-cyan), var(--color-text) 23%);
+      background: color-mix(in srgb, var(--color-cyan), var(--color-text) 23%);
     }
   }
   .btn-danger {
@@ -331,7 +331,7 @@
   .btn-sm {
     min-height: 32px;
     padding: 0 12px;
-    border-radius: 7px 0;
+    border-radius: 7px;
     font-size: var(--text-xs);
   }
   .btn-icon {
@@ -392,8 +392,8 @@
     min-height: 36px;
     padding: 5px 13px;
     border: 1.5px solid var(--color-outline-2);
-    border-radius: 8px 0;
-    corner-shape: bevel;
+    border-radius: 8px;
+
     background-color: var(--color-bg);
     color: var(--color-text);
     font-size: var(--text-sm);
@@ -423,8 +423,8 @@
     align-items: stretch;
     min-height: 36px;
     border: 1.5px solid var(--color-outline-2);
-    border-radius: 8px 0;
-    corner-shape: bevel;
+    border-radius: 8px;
+
     background: var(--color-bg);
 
     &:hover {
@@ -474,8 +474,8 @@
     margin-inline: -10px;
     padding: 5px 9px;
     border: 1px solid transparent;
-    border-radius: 8px 0;
-    corner-shape: bevel;
+    border-radius: 8px;
+
     text-align: left;
 
     /* A finger leaves its last hover behind, so only a mouse gets one. */
@@ -660,36 +660,32 @@
     }
   }
 
-  /* A switch is a window: two panes, lit means on. */
-  label:has(> .switch) {
-    min-height: 32px;
-  }
+  label:has(> .switch) { min-height: 32px; }
   .switch {
-    --pane: #1e2230;
     appearance: none;
     flex: none;
     width: 40px;
-    height: 26px;
-    border: 1.5px solid var(--color-outline-2);
-    padding: 1.5px;
-    background: linear-gradient(90deg, var(--pane) 0 calc(50% - 1px), var(--color-bg) 0 calc(50% + 1px), var(--pane) 0) content-box;
-
-    &:hover:not(:disabled) {
-      border-color: var(--color-text);
+    height: 24px;
+    border-radius: 20px;
+    border: 1px solid var(--color-outline-2);
+    background: var(--color-surface-2);
+    padding: 3px;
+    cursor: pointer;
+    &::before {
+      content: "";
+      display: block;
+      height: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--color-muted);
     }
     &:checked {
-      --pane: var(--color-cyan);
-      box-shadow: 0 0 0 3px rgb(0 245 255 / 0.12), 0 0 0 6px rgb(0 245 255 / 0.05);
+      background: var(--color-cyan);
+      border-color: var(--color-cyan);
+      &::before { background: var(--color-on-cyan); margin-left: auto; }
     }
-    &:disabled {
-      --pane: var(--color-surface-1);
-      border-color: var(--color-outline);
-      box-shadow: none;
-
-      &:checked {
-        --pane: var(--color-edge);
-      }
-    }
+    &:hover:not(:disabled) { border-color: var(--color-text); }
+    &:disabled { opacity: .6; cursor: default; }
   }
 
   /* Length against length in one list. */
@@ -728,8 +724,8 @@
     min-width: 200px;
     overflow-y: auto;
     border: 1.5px solid var(--color-outline-2);
-    border-radius: 8px 0;
-    corner-shape: bevel;
+    border-radius: 8px;
+
     background: var(--color-surface-1);
     color: var(--color-text);
     font-size: var(--text-sm);
@@ -786,8 +782,8 @@
     max-width: 520px;
     max-height: 100%;
     border: 1.5px solid var(--color-outline-2);
-    border-radius: 16px 0;
-    corner-shape: bevel;
+    border-radius: 16px;
+
     background: var(--color-surface-1);
 
     &:focus-visible {

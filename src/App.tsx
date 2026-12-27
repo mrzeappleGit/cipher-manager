@@ -19,6 +19,7 @@ import { ResultTrail } from "./components/ResultTrail";
 import { DeckReminders } from "./components/DeckReminders";
 import { ContinuityRunner, ContinuityStatus } from "./components/continuity/Controls";
 import { isContinuityDesktop } from "./lib/continuity/client";
+import { isPatchrookDesktop } from "./lib/patchrook";
 import { AutomationRunner } from "./components/AutomationRunner";
 import CloudSyncRunner from "./components/CloudSyncRunner";
 import Dashboard from "./pages/Dashboard";
@@ -47,6 +48,7 @@ const MyWorkPage = lazy(() => import("./pages/MyWork"));
 const AutomationsPage = lazy(() => import("./pages/Automations"));
 const DeckPage = lazy(() => import("./pages/Deck"));
 const MonitorPage = lazy(() => import("./pages/Monitor"));
+const PatchrookPage = lazy(() => import("./pages/Patchrook"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const SkillsPage = lazy(() => import("./pages/Skills"));
 const HighlightsPage = lazy(() => import("./pages/Highlights"));
@@ -291,6 +293,7 @@ function MainApp() {
         <Route path="/usage" element={<Dashboard />} />
         <Route path="/deck" element={<DeckPage />} />
         <Route path="/projects" element={<Projects />} />
+        {isPatchrookDesktop() && <Route path="/patchrook" element={<PatchrookPage />} />}
         <Route path="/monitor" element={<MonitorPage />} />
         <Route path="/projects/:projectId" element={<ProjectDetail />} />
         <Route

@@ -47,7 +47,7 @@ export default function ScribeNib() {
         void api.scribeHideTemporarily().catch((err) => { if (isTauri()) console.error(err); });
       }}
       title={`${name}. Alt-drag to move. Right-click to hide for 15 minutes.`}
-      className="grid h-screen w-screen place-items-center overflow-hidden cut-7 border border-outline-2 bg-surface-1 text-muted -outline-offset-2 hover:bg-surface-2"
+      className="grid h-screen w-screen place-items-center overflow-hidden rounded-lg border border-outline-2 bg-surface-1 text-muted -outline-offset-2 hover:bg-surface-2"
     >
       {badge ? (
         <span className="pt-px font-semibold leading-none text-cyan">{count > 9 ? "9+" : count}</span>

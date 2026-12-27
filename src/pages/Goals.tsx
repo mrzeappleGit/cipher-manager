@@ -56,7 +56,7 @@ export default function Goals() {
     } finally { setBusy(false); }
   }
   const waits = firstWaiting(goals);
-  // With goals it stands in the page's head, without any on the empty street.
+  // With goals it stands in the page's head, without any in the empty journal.
   const none = !goals.some(g => !g.archived);
   const newGoal = <Button id="new-goal" variant={waits ? "subtle" : "primary"} onClick={() => { setError(""); setCreating(true); }}>New goal</Button>;
   return (
@@ -107,7 +107,7 @@ function Launch({ id, acting }: { id: string; acting: boolean }) {
   const close = () => {
     navigate("/goals");
     // The page goes back to its top, but the button that led here can be further down.
-    requestAnimationFrame(() => document.activeElement?.closest(".floors")?.scrollIntoView?.({ block: "nearest" }));
+    requestAnimationFrame(() => document.activeElement?.closest(".goal-stages")?.scrollIntoView?.({ block: "nearest" }));
   };
   if (stage?.goal && !blocked) return <ReviewStage stage={stage} before={group[stage.goal.index - 2]} acting={acting} onClose={close} />;
   const error = stage?.runs.at(-1)?.error;

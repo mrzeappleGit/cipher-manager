@@ -1,36 +1,20 @@
-// Where a page stands in the frame (components/Layout.tsx), and the size of the window both are drawn for.
-
-import { createContext, useContext, useSyncExternalStore } from "react";
-
-export interface Frame {
-  /** Where a page with a city hangs it: between the head and the signs. null while it is not there yet. */
-  hero: HTMLElement | null;
-  /** The names of the place's pages stand above this page, and one of them is its title. */
-  named: boolean;
-  /** Where such a page puts its buttons: at the right of the names. null while that is not there yet, undefined on a phone, which has no room for them there. */
-  acts: HTMLElement | null | undefined;
-}
-/** undefined where there is no frame, as in tests: then a page draws everything in its own place. */
-export const FrameContext = createContext<Frame | undefined>(undefined);
-export const useFrame = () => useContext(FrameContext);
+import { useSyncExternalStore } from "react";
 
 export interface Size { width: number; height: number }
 const read = (): Size => ({ width: innerWidth, height: innerHeight });
 let size = read();
-const measure = (changed: () => void) => {
-  const now = read();
-  if (now.width === size.width && now.height === size.height) return;
-  size = now;
-  changed();
+const snapshot = () => {
+  if (innerWidth !== size.width || innerHeight !== size.height) size = read();
+  return size;
+};
+const subscribe = (changed: () => void) => {
+  // Notify every subscriber. React compares the shared snapshot for each of them.
+  addEventListener("resize", changed);
+  return () => removeEventListener("resize", changed);
 };
 /** The window, scrollbar included. */
 export function useWindowSize(): Size {
-  return useSyncExternalStore((changed) => {
-    const onResize = () => measure(changed);
-    addEventListener("resize", onResize);
-    onResize(); // it can have changed while nobody was listening
-    return () => removeEventListener("resize", onResize);
-  }, () => size);
+  return useSyncExternalStore(subscribe, snapshot);
 }
 
 /** The same line as --breakpoint-md in index.css. */

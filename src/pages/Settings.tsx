@@ -28,11 +28,13 @@ import { REWRITE_STYLES, saveScribePreference } from "../lib/scribe";
 import { messageOf, notify, withToast } from "../lib/toast";
 import { ensureNotifyPermission } from "../lib/notify";
 import { speak } from "../lib/speech";
-import { scribeExe, scribeRule, scribeWord, setApiKey, setModel, setSettings, toggleHiddenField, toggleHiddenTag, toggleScribeDisabledApp, toggleScribeDictionary, toggleScribeIgnoredRule, useSettings, type AppSettings, type ProviderId, type ScribeCheckLevel } from "../lib/settings";
+import { savePatchrookUrl, scribeExe, scribeRule, scribeWord, setApiKey, setModel, setSettings, toggleHiddenField, toggleHiddenTag, toggleScribeDisabledApp, toggleScribeDictionary, toggleScribeIgnoredRule, usePatchrookUrl, useSettings, type AppSettings, type ProviderId, type ScribeCheckLevel } from "../lib/settings";
+import { isPatchrookDesktop, openPatchrook, patchrookOrigin } from "../lib/patchrook";
 import { providerKeyId, keyRef, keyConfigured, secretRef, setSecret as vaultSet, deleteSecret as vaultDelete, useSecretPresence } from "../lib/secrets";
 import { codexOutDir, markCodexSynced } from "../lib/codexSync";
 import { pushCloudSnapshotNow } from "../lib/cloudSync";
 import { useAsync } from "../lib/useAsync";
+import { setDarkMode, useDarkMode } from "../lib/theme";
 import { formatCompact, formatCost, formatDateTime, prettyModel } from "../lib/format";
 import { version } from "../../package.json";
 import { tokenTotal, type AppInfo, type CaptureWindow, type G2Client, type G2Pending, type HaEntity } from "../types";
@@ -374,6 +376,7 @@ function WordListSetting({ label, help, items, onToggle, placeholder, prefix = "
 // ---------------------------------------------------------------------------
 
 function General({ info }: { info: { data: AppInfo | null; error: string | null; reload: () => void } }) {
+  const dark = useDarkMode();
   const settings = useSettings();
   const usage = useAsync(() => api.getUsageStats(), []);
   const locations = info.data
@@ -386,6 +389,12 @@ function General({ info }: { info: { data: AppInfo | null; error: string | null;
 
   return (
     <>
+      <Group
+        title="Appearance"
+        about="Dark mode"
+        control={<Light label="Dark mode" checked={dark} onChange={setDarkMode} />}
+        note="Choose light or dark pages on this device."
+      />
       {isContinuityDesktop() && <Filterable><ContinuityControls /></Filterable>}
 
       {isTauri() && <Desktop />}
@@ -1131,6 +1140,48 @@ function Scribe() {
 // Connections
 // ---------------------------------------------------------------------------
 
+function PatchrookConnection() {
+  const id = useId();
+  const saved = usePatchrookUrl();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = draft ?? saved ?? "";
+  const invalid = value !== "" && !patchrookOrigin(value);
+  const changed = value !== saved;
+  const help = "Use the HTTPS root address ending in .ts.net:8443/. Leave it blank to disconnect this desktop.";
+  const note = invalid && <span role="alert" className="text-error">Enter a Tailscale HTTPS address on port 8443 without credentials, a subpath, a query or a fragment.</span>;
+
+  async function save() {
+    if (busy || invalid || !changed || saved === null) return;
+    setBusy(true);
+    try {
+      await savePatchrookUrl(value);
+      setDraft(null);
+      notify.success(value ? "Patchrook dashboard saved on this desktop." : "Patchrook dashboard removed from this desktop.");
+    } catch {
+      notify.error("Couldn’t save the Patchrook dashboard URL on this desktop.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Group wide title="Patchrook"
+      about="Sign in to Tailscale on this desktop as the Patchrook owner. Tailscale Serve authenticates the connection. Manage reviews in the external dashboard."
+      right={saved && !changed && <Button type="button" onClick={() => openPatchrook(saved)}>Open Patchrook dashboard</Button>}
+    >
+      <Setting id={id} label="Patchrook dashboard URL" help={help} note={note}
+        form={{ noValidate: true, onSubmit: event => { event.preventDefault(); void save(); } }}
+        side={<Button type="submit" disabled={saved === null || busy || invalid || !changed}>{busy ? "Saving…" : "Save"}</Button>}
+      >
+        <input id={id} className="field" value={value} onChange={event => setDraft(event.target.value)}
+          disabled={saved === null} readOnly={busy} spellCheck={false} autoComplete="off" inputMode="url"
+          aria-invalid={invalid} aria-describedby={saidOf(id, help, note)} />
+      </Setting>
+    </Group>
+  );
+}
+
 function Connections() {
   const settings = useSettings();
   const [connecting, setConnecting] = useState<"twitch" | "youtube" | null>(null);
@@ -1174,6 +1225,7 @@ function Connections() {
 
   return (
     <>
+      {isPatchrookDesktop() && <PatchrookConnection />}
       <Group wide title="Creator stats: YouTube" about="Optional. Shows your channel's stats on the Usage page. Keys are stored on this PC and sent only to YouTube.">
         <SecretSetting id="youtube-api-key" label="YouTube API key" help="A Data API v3 key from the Google Cloud console, no OAuth." placeholder="AIza…" legacy={settings.youtubeApiKey} onClearLegacy={() => setSettings({ youtubeApiKey: "" })} />
         <TextSetting label="YouTube channel" help="@handle or UC… id" value={settings.youtubeChannel} onChange={(v) => setSettings({ youtubeChannel: v.trim() })} placeholder="@yourhandle" />

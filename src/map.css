@@ -1,279 +1,178 @@
-/* The project map: the words over its city, the cables and the track of days, and the columns below. The rules are in DESIGN.md. */
-
-.map-city {
-  /* Wider than the window: it can be dragged. */
-  &.wider {
-    cursor: grab;
-    touch-action: pan-y;
-
-    &:active {
-      cursor: grabbing;
-    }
-  }
-  & > .map-layer {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 0;
-  }
-  /* The houses for the keyboard and for screen readers. The mouse has the drawing. */
-  & [role="option"] {
-    position: absolute;
-    z-index: 1;
-    pointer-events: none;
-
-    &:focus-visible {
-      outline-offset: -1px;
-    }
-  }
-  & .board {
-    text-align: left;
-
-    & > small {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--color-muted);
-      font-size: var(--text-xs);
-      font-weight: 400;
-    }
-    &.on {
-      border: 2px solid var(--color-cyan);
-      padding: 2.5px 8.5px 1.5px;
-      background: var(--color-surface-4);
-
-      & > span {
-        color: var(--color-cyan);
-      }
-    }
-    &.off:not(:hover) {
-      border-color: var(--color-outline);
-      color: var(--color-faint);
-
-      & > small {
-        color: var(--color-faint);
-      }
-      & > small > svg {
-        display: none;
-      }
-    }
-  }
-
-  /* Solid night behind the words, so a house that is dragged there ends at them. */
-  & > .map-words {
-    position: absolute;
-    z-index: 2;
-    top: 0;
-    left: 0;
-    width: var(--words);
-    height: var(--under);
-    background: var(--color-bg);
-
-    & > * {
-      position: absolute;
-      left: var(--m);
-      width: calc(var(--words) - var(--m) - 14px);
-    }
-  }
-  & .clock {
-    display: flex;
-    gap: 10px;
-    white-space: nowrap;
-
-    & > .on {
-      display: flex;
-      gap: 0.25em;
-      min-width: 0;
-    }
-    & time {
-      margin: 0;
-    }
-  }
-  & .names {
-    top: calc(11px + 95px * var(--k));
-    justify-content: space-between;
-    gap: 0;
-    font-size: max(22px, 32px * var(--k));
-    line-height: max(28px, 44px * var(--k));
-    letter-spacing: -0.025em;
-  }
+/* Search and work filters stay on the paper. Only the interactive shelf is in night colours. */
+.map-city { min-width: 0; }
+.map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  margin-bottom: 16px;
   & .map-search {
-    top: calc(11px + 155px * var(--k));
-    height: max(34px, 44px * var(--k));
-    min-height: 0;
-
-    & > input {
-      padding-inline: 14px;
-    }
+    flex: 1 1 290px;
+    min-width: 0;
     & > span:not(.sr-only) {
       align-self: center;
-      padding-right: 14px;
-      color: var(--color-muted);
+      padding-right: 10px;
       font-size: var(--text-sm);
+      color: var(--color-muted);
       white-space: nowrap;
     }
   }
   & .map-kinds {
-    top: calc(11px + 215px * var(--k));
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0;
+    gap: 0 20px;
     font-size: var(--text-sm);
-    line-height: 24px;
-    white-space: nowrap;
-
-    & button {
-      min-height: 26px;
-
-      &::after {
-        inset: 0 -6px;
-      }
-    }
-    & small {
-      margin-left: 2px;
-      color: var(--color-faint);
-      font-size: var(--text-xs);
-    }
-    & [aria-pressed="true"] small {
-      color: inherit;
-    }
+    & small { font: 500 12px var(--font-mono); }
+    & button::after { inset-inline: -8px; }
   }
-  & > .map-count {
-    position: absolute;
-    z-index: 1;
-    top: 19px;
-    color: var(--color-muted);
-    font-size: var(--text-sm);
-    line-height: 21px;
-    white-space: nowrap;
-
-    & > span {
-      display: block;
-    }
-  }
-
-  /* Under the picture: how to use the track, and the size of the street. */
-  & > .map-hint {
-    position: absolute;
-    top: calc(var(--ground) + 30px);
-    left: var(--m);
-    color: var(--color-muted);
-    font-size: var(--text-sm);
-    line-height: 21px;
-  }
-  & > .map-tools {
-    position: absolute;
-    z-index: 1;
-    top: calc(var(--ground) + 30px);
-    right: calc(var(--in) - 5px);
+}
+.map-shelf {
+  min-width: 0;
+  overflow: hidden;
+  margin-bottom: 26px;
+  padding: 12px 0;
+  border-radius: 8px;
+  background-image: linear-gradient(#799bce0a 1px,transparent 1px),linear-gradient(90deg,#799bce0a 1px,transparent 1px),
+    radial-gradient(ellipse at 47% 65%,#294e77,transparent 73%),linear-gradient(#102544,#081a34);
+  background-size: 26px 26px,26px 26px,auto,auto;
+  & .map-toolbar {
     display: flex;
-    gap: 2px;
-
-    & .btn {
-      width: 28px;
-      min-height: 26px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 0 14px 6px 18px;
+    font-size: var(--text-sm);
+    & small { display: block; color: var(--color-muted); }
+  }
+  & .map-tools { display: flex; gap: 2px; }
+  & .map-window {
+    overflow: hidden;
+    padding: 4px 0 8px;
+    user-select: none;
+    background: linear-gradient(to top,#071933,transparent 36%);
+    box-shadow: inset 0 -2px #355779, inset 0 -7px #163558;
+    &.wider { touch-action: pan-y; cursor: grab; }
+    &.wider:active { cursor: grabbing; }
+  }
+  & .map-arcs {
+    display: block;
+    stroke-width: 1.5;
+    color: #84a2c7;
+    & .highlight { color: var(--color-cyan); stroke-width: 2.25; }
+  }
+  & [role=listbox] { position: relative; }
+  & [role=option] {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 4px;
+    cursor: pointer;
+    outline-offset: -2px;
+    &.off:not(:hover, :focus) { opacity: .4; }
+    & > svg { width: 100%; max-height: calc(100% - 28px); filter: drop-shadow(0 4px 4px #030d1d70); }
+    &:is(:hover, :focus-visible) > :first-child { transform: translateY(-3px); }
+    &[aria-selected=true] > :first-child { filter: drop-shadow(0 2px 9px #5ffde64f); }
+    & small {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      width: 100%;
+      color: var(--color-muted);
+      font-size: 13px;
+      & b { color: var(--color-warn); }
+      & .map-running { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--color-good); }
     }
+    &[aria-selected=true] small { color: var(--color-cyan); }
+  }
+  & .map-spine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: 122px;
+    padding: 3px;
+    border: 1px solid var(--case-color);
+    border-radius: 3px;
+    background: linear-gradient(110deg,#233d61,#0d203b);
+    box-shadow: inset -4px 0 #06163099;
+    & svg { width: 100%; height: 25px; flex: none; }
+    & b {
+      flex: 1;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: 550 13px/1.15 var(--font-body);
+    }
+    & strong { font: 500 12px var(--font-mono); color: var(--case-color); }
+  }
+  & [aria-selected=true] .map-spine {
+    outline: 2px solid var(--color-cyan);
+    background: #0d434a;
+  }
+  & .map-readout {
+    padding: 8px 16px 0;
+    min-height: 28px;
+    font: 500 13px/1.45 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  & .map-hint {
+    padding: 2px 18px 0;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
   }
 }
-
-.house {
-  &.chosen .roof {
-    stroke: var(--color-cyan);
-    stroke-width: 2.5;
-  }
-  /* It doesn't match, but it keeps its place. */
-  &.off {
-    opacity: 0.32;
-  }
-}
-/* The posts of all cables stand behind the houses. */
-.map-city .mast {
-  stroke: var(--color-outline-2);
-  stroke-width: 2;
-}
-.map-city .behind {
-  fill: var(--color-bg);
-}
-.cables {
+.map-key .cables {
   fill: none;
-  stroke: var(--color-outline-2);
+  stroke: var(--color-cyan);
   stroke-width: 1.5;
-
-  & .knob {
-    fill: #7b8fa8;
-    stroke: none;
-  }
-  &.lit-up {
-    stroke: var(--color-cyan);
-    stroke-width: 2;
-
-    & .knob {
-      fill: var(--color-cyan);
-    }
-  }
-}
-.city .ticks {
-  stroke: var(--color-outline-2);
-  stroke-width: 2;
+  & .knob { fill: var(--color-cyan); stroke: none; }
 }
 
-/* The track is time. The slider lies over it for the keyboard; a press picks the nearest moment. */
+/* The range uses one step per recorded moment. Pointer positions follow the actual elapsed time. */
 .map-time {
-  position: absolute;
-  z-index: 1;
-  inset-inline: 0;
+  position: relative;
+  margin-top: 10px;
+  height: 48px;
   cursor: pointer;
   touch-action: none;
-
   & > input {
     position: absolute;
     inset: 0;
     width: 100%;
     margin: 0;
     opacity: 0;
-    outline: none; /* the ring is on the train */
     pointer-events: none;
   }
-  & > .nose {
-    position: absolute;
-  }
-  &:has(input:focus-visible) > .nose {
-    outline: 2px solid var(--color-cyan);
-  }
+  &:has(input:focus-visible) > svg { outline: 2px solid var(--color-cyan); outline-offset: -2px; }
   & > div {
-    position: absolute;
-    left: 0;
+    position: relative;
     color: var(--color-muted);
     font-size: var(--text-sm);
     line-height: 21px;
     white-space: nowrap;
-
-    & > span {
-      position: absolute;
-    }
-    & > .at {
-      color: var(--color-cyan);
-      font-weight: 600;
-    }
+    & > span { position: absolute; }
+    & > .at { color: var(--color-cyan); font-weight: 600; }
   }
   & > button {
     position: absolute;
+    top: 20px;
+    right: 10px;
     padding: 4px 8px;
     color: var(--color-cyan);
     font-size: var(--text-sm);
     line-height: 21px;
     font-weight: 600;
-
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
-    &:focus-visible {
-      outline-offset: -2px;
-    }
+    &:hover { text-decoration: underline; text-underline-offset: 4px; }
   }
 }
 
-/* Below the city: the chosen project, its work, what it is linked with. */
+/* The chosen project and linked work. */
 .map {
   display: grid;
   flex: 1;
@@ -289,8 +188,8 @@
       content: "";
       position: absolute;
       inset: 0 auto 0 -28px;
-      width: 2px;
-      background: #1b1f2b;
+      width: 1px;
+      background: var(--color-outline);
     }
   }
   & > .work {
@@ -311,7 +210,8 @@
 
     & h2.selectable {
       margin: -4px 0 0 -2px;
-      font-size: 2.875rem;
+      font-family: var(--journal-serif);
+      font-size: 2.5rem;
       line-height: calc(50 / 46);
       letter-spacing: -0.035em;
       overflow-wrap: anywhere;
@@ -335,8 +235,7 @@
         flex: none;
         padding: 3px 11px;
         border: 1.5px solid var(--color-outline-2);
-        border-radius: 7px 0;
-        corner-shape: bevel;
+        border-radius: 5px;
         color: var(--color-text);
         font-size: var(--text-xs);
         font-weight: 500;
@@ -571,6 +470,15 @@
   }
 }
 @media (max-width: 819.98px) {
+  .map-filters .map-kinds button { min-height: 44px; }
+  .map-shelf .map-toolbar { flex-wrap: wrap; padding-inline: 12px; }
+  .map-shelf .map-tools .btn { width: 44px; min-height: 44px; }
+  .map-time > button { min-height: 44px; top: 13px; }
+  .map-links > li {
+    grid-template-columns: minmax(0,1fr) auto;
+    & > p { grid-column: 1; }
+    & > div:not(.why) { grid-column: 2; grid-row: 1 / span 2; }
+  }
   .map {
     display: block;
 

@@ -18,7 +18,7 @@ it.each(["browser", "desktop", "snapshot"])("lists every available standalone %s
   const standalone = [...appSource.matchAll(/<Route\s+path="(\/[^"]*)"/g)]
     .map(m => m[1].replace(/\/:\w+\?$/, ""))
     .filter(path => !path.includes(":"));
-  const desktopOnly = ["/map", "/goals", "/chat/work"];
+  const desktopOnly = ["/map", "/goals", "/chat/work", "/patchrook"];
   expect(SCREENS.map(s => s.to).sort()).toEqual(
     standalone.filter(path => mode === "desktop" || !desktopOnly.includes(path)).sort()
   );
@@ -31,6 +31,11 @@ it.each(["browser", "desktop", "snapshot"])("lists every available standalone %s
   expect(findScreens("blockers")[0]?.to).toBe(mode === "desktop" ? "/chat/work" : undefined);
   expect(findScreens("work map")[0]?.to).toBe(mode === "desktop" ? "/map" : undefined);
   expect(findScreens("approvals")[0]?.to).toBe(mode === "desktop" ? "/goals" : undefined);
+  expect(findScreens("PR reviews")[0]?.to).toBe(mode === "desktop" ? "/patchrook" : undefined);
+  if (mode === "desktop") {
+    const projects = SCREENS.findIndex(screen => screen.to === "/projects");
+    expect(SCREENS[projects + 1]).toMatchObject({ to: "/patchrook", label: "Patchrook" });
+  }
 
   const { matchActions } = await import("./universal");
   for (const screen of SCREENS) {

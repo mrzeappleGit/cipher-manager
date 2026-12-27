@@ -1,11 +1,14 @@
 /* Create: Highlights, Screenshots, Schedule maker. */
 
-/* Highlights: the stream as a street ---------------------------------------- */
+/* Highlights: clip timeline ---------------------------------------- */
 .clip-street {
   position: relative;
   flex: none;
-  margin: 0 calc(-1 * var(--in)) 0 calc(-1 * var(--m));
-  overflow-x: clip;
+  border-radius: 8px;
+  overflow: hidden;
+  background-image: repeating-linear-gradient(0deg, #7899bc17 0 1px, transparent 1px 24px);
+  & > svg { width: 100%; display: block; }
+  & .stop { fill: var(--color-outline-2); }
 
   & > ul {
     position: absolute;
@@ -53,20 +56,15 @@
   & .stop.over:not(.best) {
     fill: var(--color-text);
   }
-  & .clip-house path {
-    vector-effect: non-scaling-stroke;
+  & .clip-case {
+    color: #a0c9ff;
+    & .shell { fill: #294d70; stroke: currentColor; stroke-width: 1.5; }
+    &.best { color: var(--color-cyan); }
+    &.best .shell { fill: #176661; }
+    &.over { color: white; }
+    &.over .shell { stroke-width: 2.5; }
   }
-  & .walls {
-    stroke: var(--color-edge);
-    stroke-width: 2;
-  }
-  & :is(.roof, .poles) {
-    stroke: var(--color-outline-2);
-  }
-  & .best .roof,
-  & .over .roof {
-    stroke-width: 2.5;
-  }
+  & .poles { stroke: var(--color-outline-2); }
   & .clip-board {
     & .face {
       fill: var(--color-bg);
@@ -95,13 +93,12 @@
       }
     }
   }
-  /* Pointed at: white, as in the building of a project. The best one stays lit. */
-  & .over:not(.best) :is(.roof, .walls, .poles, .face),
+  /* Keep the highest score lit while inspecting another cartridge. */
+  & .over:not(.best) :is(.poles, .face),
   & .lead.over:not(.best) {
     stroke: var(--color-text);
   }
-  & .best :is(.roof, .poles, .face),
-  & .best.over .walls,
+  & .best :is(.poles, .face),
   & .lead.best {
     stroke: var(--color-cyan);
   }
@@ -403,7 +400,7 @@
   & > .live {
     margin-left: -17px;
     padding-left: 28px;
-    border-left: 2px solid #1b1f2b;
+    border-left: 2px solid var(--color-outline);
   }
   & .choice {
     gap: 0 18px;

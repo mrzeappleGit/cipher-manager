@@ -5,6 +5,7 @@ import type { ExportSelection, ExportTarget, ExportPreview, ExportPayload, Memor
 import type { Answer, AskScope, Control, ContextInput, GraphHistory, KnowledgeHit, KnowledgeScope, ProjectMatch, Snapshot as ContinuitySnapshot } from "./lib/continuity/client";
 import * as mock from "./lib/mock";
 import type { MonitorSnapshot } from "./lib/monitor";
+import type { PatchrookSummary } from "./lib/patchrook";
 import type {
   AgentSessionInfo,
   AppEntry,
@@ -259,6 +260,11 @@ export const api = {
   continuityRefresh: (request: { generation: number; remember: boolean; input: ContextInput }) =>
     isTauri() && !isSnapshot() ? invoke<ContinuitySnapshot>("continuity_refresh", { request }) : desktopOnly(),
   monitorSnapshot: () => resolve<MonitorSnapshot | null>("monitor_snapshot", {}, () => null, () => null),
+  // Never probe the web server, attach agent credentials or consult snapshot data.
+  patchrookDashboardUrl: (dashboardUrl?: string) =>
+    isTauri() && !isSnapshot() ? invoke<string>("patchrook_dashboard_url", { dashboardUrl }) : desktopOnly(),
+  patchrookSummary: (dashboardUrl: string) =>
+    isTauri() && !isSnapshot() ? invoke<PatchrookSummary>("patchrook_summary", { dashboardUrl }) : desktopOnly(),
   monitorControl: (action: "refresh" | "open" | "avatar") =>
     isTauri() ? invoke<void>("monitor_control", { action }) : desktopOnly(),
   listProjects: () =>

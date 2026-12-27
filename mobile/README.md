@@ -18,7 +18,7 @@ Get the pairing URL from Settings → Phone & remote in the desktop app. It cont
 
 ## Build the APK
 
-Requires a JDK 17 and the Android SDK (platform 35, build-tools 35). Run these lines in the Command Prompt, not in PowerShell:
+Requires a JDK 17 and the Android SDK (platform 36, build-tools 35). Run these lines in the Command Prompt, not in PowerShell:
 
 ```
 cd mobile/android
@@ -29,7 +29,7 @@ gradlew.bat :app:assembleRelease
 ```
 
 Output: `app/build/outputs/apk/release/app-release.apk` (debug-signed, so it
-installs without a keystore — swap in a real signingConfig for the Play Store).
+installs without a keystore).
 
 ## Install
 
@@ -44,6 +44,18 @@ On first launch it asks for the server URL — paste the tokenized URL from abov
 The **☰** button in the bottom-right corner opens the menu (change the URL,
 reload, pair a widget, exit); the phone's Back button at the top level opens the
 same thing.
+
+### Google Play (internal testing)
+
+```
+gradlew.bat -Pplay=C:\path\to\upload.properties :app:bundleRelease
+```
+
+Output: `app/build/outputs/bundle/release/app-release.aab`, signed with your
+own upload key (alias `upload`). The `.properties` file holds `password=`, and the
+key is the `.jks` file of the same name beside it; neither belongs in the repo. Raise `versionCode` for
+every upload. Google signs what testers get with its own key, so moving between
+the sideloaded APK and the Play version needs one uninstall.
 
 ## Remote access from anywhere
 
@@ -101,6 +113,21 @@ whenever the app is opened. Between refreshes Today repaints itself from its
 cache when a meeting starts or ends. When the PC is unreachable it keeps the
 last agenda, turns the sync time amber after an hour, and after a day shows
 only how long ago it last synced rather than old meetings.
+
+## Calendar in the phone's calendar app
+
+**☰ → Turn on calendar sync** adds a read-only "CipherManager" calendar to the
+phone, which the phone's calendar app can show. Tick it in that app's own list.
+It reads only a feed written by cipherManager's own calendar exporter, which is
+not part of this source, and refuses any other feed.
+
+The app asks the PC for the feed's address once, then reads the feed straight
+from where the exporter uploads it, so it keeps working with the PC off. It syncs
+about every 15 minutes (Android's floor; battery saving can stretch it) and when
+the app is opened. If the feed can't be read, the events already there stay.
+The same menu item
+then shows the last sync, with **Sync now** and **Turn off**, which removes the
+calendar.
 
 ## Known limits
 

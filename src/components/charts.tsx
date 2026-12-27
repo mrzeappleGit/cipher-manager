@@ -1,14 +1,10 @@
-// The drawings of the Usage page: a tower for every day, a block for every week.
-// The maths is in lib/usage.ts, the styles in usage.css, the rules in DESIGN.md.
-
 import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { measure, platform } from "../lib/city";
+import { measure } from "../lib/city";
 import { formatCompact, formatDate, formatDay, formatNumber } from "../lib/format";
-import { dayTotals, figures, round, tokenStreet, weeksSince, weeksUntil } from "../lib/usage";
+import { dayTotals, figures, round, weeksSince, weeksUntil, windowUnit, windowsOf } from "../lib/usage";
 import type { DayUsage } from "../types";
 import { cn } from "./ui";
 
-const wordOf = (n: number) => ({ 1e3: "thousand", 1e6: "million", 1e9: "billion" })[n] ?? round(n);
 const noon = (key: string) => new Date(`${key}T12:00:00`);
 
 /**
@@ -25,7 +21,10 @@ function Columns({ label, count, width, at, middle, said, tip, className, childr
   const last = count - 1;
   const chosen = picked === null ? null : Math.min(picked, last);
   const within = (i: number) => Math.max(0, Math.min(last, i));
-  const point = (e: PointerEvent<HTMLElement>) => setPicked(within(at(e.clientX - e.currentTarget.getBoundingClientRect().left)));
+  const point = (e: PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPicked(within(at((e.clientX - rect.left) * width / (rect.width || width))));
+  };
   const step = (e: KeyboardEvent) => {
     const from = chosen ?? last;
     const to = { ArrowLeft: from - 1, ArrowRight: from + 1, ArrowDown: from - 1, ArrowUp: from + 1, Home: 0, End: last }[e.key];
@@ -53,7 +52,7 @@ function Columns({ label, count, width, at, middle, said, tip, className, childr
     >
       {children(chosen)}
       {/* At most 300 wide, so it never leaves the drawing. */}
-      {chosen !== null && <p className="floating tip" style={{ left: Math.max(150, Math.min(width - 150, middle(chosen))) }}>{tip(chosen)}</p>}
+      {chosen !== null && <p className="floating tip" style={{ left: `clamp(min(50%, 150px), ${100 * middle(chosen) / width}%, max(50%, 100% - 150px))` }}>{tip(chosen)}</p>}
     </div>
   );
 }
@@ -62,82 +61,69 @@ const amount = (tokens: number, messages: number) => (tokens > 0 ? `${formatComp
 const Amount = ({ tokens, messages }: { tokens: number; messages: number }) =>
   tokens > 0 ? <span><b>{formatCompact(tokens)}</b> tokens, {formatNumber(messages)} messages</span> : <span>No activity</span>;
 
-/** Tokens per day as a street, today at its right end. `high` is the room for the highest tower. */
-export function useStreet(days: DayUsage[], { weeks, now, width, high }: { weeks: number; now: Date; width: number; high: number }) {
+/** A stack of ink marks for each day. Count smaller amounts as one mark and keep the exact totals available. */
+export function useDailyTokens(days: DayUsage[], { weeks, now, width, high }: { weeks: number; now: Date; width: number; high: number }) {
   const today = now.toDateString();
   return useMemo(() => {
     const all = dayTotals(days, weeks * 7, new Date(today));
-    const tight = width / all.length < 38; // no room for "Wed" and "12.3" under and over every tower
-    const scale = figures(Math.max(...all.map((d) => d.tokens)), tight);
-    return { all, scale, tight, width, weeks, street: tokenStreet(all, all.map((d) => scale.say(d.tokens)), width, high) };
+    const peak = Math.max(...all.map(d => d.tokens));
+    const unit = windowUnit(peak);
+    const tight = width / all.length < 42;
+    return { all, scale: figures(peak, tight), tight, width, high, unit };
   }, [days, weeks, today, width, high]);
 }
-type Street = ReturnType<typeof useStreet>;
+type Daily = ReturnType<typeof useDailyTokens>;
 
-/** What the numbers, a window and a line count. */
-export function StreetUnit({ of: { all, scale, tight, street: { unit, towers } } }: { of: Street }) {
-  const least = all.some((d) => d.tokens > 0 && d.tokens < unit / 2);
+export function DailyUnit({ of: { all, scale, unit } }: { of: Daily }) {
+  const least = all.some(d => d.tokens > 0 && d.tokens < unit / 2);
   return (
     <p className="unit">
-      {scale.word ? `In ${scale.word} per day` : "Tokens per day"}{tight && ", today so far"}. One lit window is {unit === 1 ? "one token" : `${round(unit)} tokens`}{least && ", a smaller day has one too"}{towers.some((t) => t.windows > 10) && `, a line marks every ${wordOf(unit * 10)}`}
+      {scale.word ? `In ${scale.word} per day` : "Tokens per day"}. Each block represents {unit === 1 ? "one token" : `${round(unit)} tokens`}{least && ", with one block for smaller amounts"}.
     </p>
   );
 }
 
-export function TokenStreet({ of: { all, scale, tight, width, weeks, street: { towers, lot, floor, height: tall } } }: { of: Street }) {
+export function TokenDays({ of: { all, scale, tight, width, high, unit } }: { of: Daily }) {
   const last = all.length - 1;
-  const height = Math.ceil(tight ? tall : Math.max(tall, towers[last].label + 35));
-  const middle = (i: number) => towers[i].x + lot / 2;
-  const road = height + 5;
+  const wide = width / all.length;
+  const middle = (i: number) => (i + .5) * wide;
+  const marks = all.map(d => windowsOf(d.tokens, unit));
+  const rows = Math.max(1, ...marks);
+  const pitch = Math.min(15, high / rows);
+  const baseline = Math.ceil(Math.max(92, rows * pitch)) + 28;
+  const height = baseline + (tight ? 61 : 45);
+  const gap = Math.min(14, wide * .24);
+  const peak = all.reduce((best, d, i) => d.tokens > all[best].tokens ? i : best, 0);
   return (
     <Columns
-      label="Tokens per day" className="street" count={all.length} width={width}
-      at={(x) => towers.filter((t) => t.x <= x).length - 1}
-      middle={middle}
-      said={(i) => `${formatDay(all[i].key)}${i === last ? ", today so far" : ""}: ${amount(all[i].tokens, all[i].messages)}`}
-      tip={(i) => <><span className="text-muted">{i === last ? "Today so far" : formatDay(all[i].key)}</span> <Amount {...all[i]} /></>}
+      label="Tokens per day" className="daily-tokens" count={all.length} width={width}
+      at={x => Math.floor(x / wide)} middle={middle}
+      said={i => `${formatDay(all[i].key)}${i === last ? ", today so far" : ""}: ${amount(all[i].tokens, all[i].messages)}`}
+      tip={i => <><span className="text-muted">{i === last ? "Today so far" : formatDay(all[i].key)}</span> <Amount {...all[i]} /></>}
     >
-      {(chosen) => (
-        <svg className="city" width={width} height={road + (tight ? 67 : 49)} aria-hidden="true">
-          <path className="ground" d={`M${-width} ${road}H${2 * width}`} />
-          {Array.from({ length: weeks }, (_, w) => <path key={w} className="pavement" d={platform(towers[w * 7].x - 6, towers[w * 7 + 6].x + lot + 6, road, 5)} />)}
-          <path className="stop now" d={platform(towers[last].x - 1, towers[last].x + lot + 6, road, 5)} />
-          {towers.map((t, i) => {
-            const date = noon(all[i].key), day = date.getDate(), now = i === last;
-            const month = (i === 0 ? all[1].key.slice(-2) !== "01" : day === 1) && (!tight || i < last - 1);
+      {chosen => (
+        <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
+          {Array.from({length: 1 + Math.floor(rows / 5)}, (_, i) =>
+            <path key={i} className="ruling" d={`M0 ${baseline - i * 5 * pitch}h${width}`} />)}
+          {all.map((day, i) => {
+            const date = noon(day.key), n = date.getDate(), current = i === last;
+            const month = (i === 0 ? all[1].key.slice(-2) !== "01" : n === 1) && (!tight || i < last - 1);
             const name = month ? date.toLocaleDateString("en-US", { month: "short" }) : "";
-            const week = date.toLocaleDateString("en-US", { weekday: tight ? "narrow" : "short" });
+            const weekday = date.toLocaleDateString("en-US", { weekday: tight ? "narrow" : "short" });
+            const x = i * wide + gap / 2;
+            const blocks = Array.from({length: marks[i]}, (_, j) => `M${x} ${baseline - (j + .5) * pitch}h${wide - gap}`).join("");
+            const value = scale.say(day.tokens);
+            const fits = measure(value, 13) + 4 <= wide;
             return (
-              <g key={all[i].key} className={cn("day", now && "now", i === chosen && "chosen")}>
-                <g transform={`translate(${t.x} ${height})`}>
-                  {t.windows > 0 ? (
-                    <>
-                      <g className={`face-${t.face}`} transform={t.flip ? `translate(${lot} 0) scale(-1 1)` : undefined}>
-                        <g transform={`translate(0 ${-t.top}) scale(${lot / 45} ${floor / 18})`}>
-                          {t.roof[1] && <path className="kit" d={t.roof[1]} />}
-                          <path className="wall" d={`${t.roof[0]}V19H0Z`} />
-                        </g>
-                        <path className="wall" d={`M0 0V${-t.low}H${lot}V0Z`} />
-                        <path className="side" d={`M0 0V${-t.low}M${lot} 0V${-t.top}`} />
-                        <path className="door" d={t.door} transform={`scale(${lot / 45} ${floor / 18})`} />
-                        <path className="roof" d={t.roof[0]} transform={`translate(0 ${-t.top}) scale(${lot / 45} ${floor / 18})`} />
-                        <path className="level" d={t.lines} />
-                        <g className="light">
-                          <path className="glow" d={t.lit} strokeWidth={lot / 5} opacity=".06" />
-                          <path className="glow" d={t.lit} strokeWidth={lot / 11} opacity=".13" />
-                          <path className="lit" d={t.lit} />
-                          <path className="blinds" d={t.blinds} />
-                          <path className="bars" d={t.bars} />
-                        </g>
-                      </g>
-                    </>
-                  ) : <path className="fence" d="M6 0V-10M14.25 0V-10M22.5 0V-10M30.75 0V-10M39 0V-10M3 -8H42M3 -3.5H42" transform={`scale(${lot / 45} 1)`} />}
-                  <text className={cn("figure", !t.windows && "none")} x={lot / 2} y={-t.label - (now && !tight ? 17 : 0)}>{scale.say(all[i].tokens)}</text>
-                  {now && !tight && <text x={lot / 2} y={-t.label}>so far</text>}
-                </g>
-                <text className="weekday" x={middle(i)} y={road + 24}>{now && !tight ? "Today" : week}</text>
-                <text className="date" x={middle(i)} y={road + 42}>{!tight && name ? `${name} ${day}` : day}</text>
-                {tight && (now ? <text className="weekday to" x={t.x + lot} y={road + 60}>Today</text> : <text x={middle(i)} y={road + 60}>{name}</text>)}
+              <g key={day.key} className={cn("day", current && "now", chosen === i && "chosen")}>
+                {marks[i] ? <path className="blocks" d={blocks} strokeWidth={pitch - 1.3} />
+                  : <path className="no-tokens" d={`M${x} ${baseline - 1.5}h${wide - gap}`} />}
+                {(fits || (i === peak && day.tokens > 0)) && (
+                  <text className="figure" x={fits ? middle(i) : Math.min(width - 20, Math.max(20, middle(i)))} y={baseline - marks[i] * pitch - 8}>{value}</text>
+                )}
+                <text className="weekday" x={middle(i)} y={baseline + 19}>{current && !tight ? "Today" : weekday}</text>
+                <text x={middle(i)} y={baseline + 36}>{!tight && name ? `${name} ${n}` : n}</text>
+                {tight && (current ? <text className="weekday to" x={width - 1} y={baseline + 53}>Today</text> : name && <text x={Math.max(15, middle(i))} y={baseline + 53}>{name}</text>)}
               </g>
             );
           })}
@@ -149,7 +135,7 @@ export function TokenStreet({ of: { all, scale, tight, width, weeks, street: { t
 
 const BLOCK = 81; // the highest week
 
-/** Tokens per week, from the first one on. Blocks without light: a lit window here is only a day's.
+/** Tokens per week, from the first one on. Compare each week to the busiest one in the visible history.
  * ponytail: about two years fit, then the oldest weeks only count in the totals; add a choice of year once the history is longer. */
 export function TokenWeeks({ days, now, width }: { days: DayUsage[]; now: Date; width: number }) {
   const today = now.toDateString();
@@ -174,7 +160,7 @@ export function TokenWeeks({ days, now, width }: { days: DayUsage[]; now: Date; 
   const middle = (i: number) => (i + 0.5) * wide;
   const when = (i: number) => `${formatDate(weeks[i].from)} to ${i === last ? "today" : formatDate(weeks[i].to)}`;
   const highest = weeks.findIndex((w) => w.tokens === most);
-  const cut = Math.min(6, wide / 3);
+  const gap = Math.min(9, wide / 4);
   // Under narrower ones stand the months, or every second or third, so that January is among them and says its year.
   const step = [1, 2, 3, 4, 6].find((n) => n * 4 * wide >= 40) ?? 12;
   const names = weeks.map((w, i) => {
@@ -198,16 +184,14 @@ export function TokenWeeks({ days, now, width }: { days: DayUsage[]; now: Date; 
         tip={(i) => <><span className="text-muted">{when(i)}</span> <Amount {...weeks[i]} /> {weeks[i].days && <span className="days text-muted">{weeks[i].days}</span>}</>}
       >
         {(chosen) => (
-          <svg className="city" width={width} height={foot + 26} aria-hidden="true">
+          <svg viewBox={`0 0 ${width} ${foot + 26}`} width={width} height={foot + 26} aria-hidden="true">
             {weeks.map((w, i) => {
-              const x = i * wide, h = high(i), c = Math.min(cut, h);
-              const roof = `M${x} ${foot - h + c}L${x + c} ${foot - h}H${x + wide}`;
+              const x = i * wide, h = high(i);
               return (
-                <g key={w.from} className={cn("week", i === chosen && "chosen")}>
-                  {h > 0 ? <><path className="far" d={`${roof}V${foot}H${x}Z`} />{i > 0 && wide > 10 && <path className="gap" d={`M${x} ${foot - h + c}V${foot}`} />}<path className="top" d={roof} /></>
-                    : <path className="gap none" d={`M${x} ${foot - 0.5}h${wide}`} />}
+                <g key={w.from} className={cn("token-week", i === chosen && "chosen", i === last && "now")}>
+                  <rect className={h > 0 ? "week-ink" : "week-blank"} x={x + gap / 2} y={foot - Math.max(2, h)} width={wide - gap} height={Math.max(2, h)} />
                   {(roomy || (chosen === null && i === highest && most > 0)) && (
-                    <text className="figure" x={roomy ? middle(i) : Math.min(width - 14, Math.max(14, middle(i)))} y={foot - h - (roomy && i === last ? 25 : 7)}>{texts[i]}</text>
+                    <text className="figure" x={roomy ? middle(i) : Math.min(width - 20, Math.max(20, middle(i)))} y={foot - h - (roomy && i === last ? 25 : 7)}>{texts[i]}</text>
                   )}
                   {roomy && i === last && <text x={middle(i)} y={foot - h - 8}>so far</text>}
                   {names[i] && <text className={cn("weekday", each > 3 && "from")} x={each > 3 ? x : middle(i)} y={foot + 20}>{names[i]}</text>}

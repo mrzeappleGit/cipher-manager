@@ -38,8 +38,8 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
   if (admitted) return children;
   return (
     <main className="grid h-dvh place-items-center px-6">
-      <div className="w-full max-w-[46ch]">
-        <h1 className="text-xl font-medium">cipherManager</h1>
+      <div className="journal-paper journal-welcome">
+        <h1>cipherManager</h1>
         {mode === "auth" ? (
           <ErrorState message="This browser is no longer paired. Open the pairing link from the remote access settings on your computer." onRetry={retry} />
         ) : mode === "offline" ? (

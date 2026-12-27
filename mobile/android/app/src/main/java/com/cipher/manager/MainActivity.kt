@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
@@ -28,6 +29,7 @@ import android.webkit.HttpAuthHandler
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
@@ -177,6 +179,14 @@ class MainActivity : Activity() {
             prefs.edit().putInt("ver", ver).apply()
         }
 
+        // Android 16 stops calling onBackPressed; Back would just leave the app.
+        // The manifest opts Android 13+ into the same system, so one path serves all.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { onBackPressed() }
+        }
+
         val saved = getUrl()
         if (saved.isNullOrBlank()) promptForUrl(null) else web.loadUrl(routed(saved, intent))
         consumePickSkill(intent)
@@ -236,6 +246,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Widgets.requestRefresh(this)
+        if (PhoneCalendar.isOn(this)) {
+            PhoneCalendar.schedule(this)
+            Thread { PhoneCalendar.sync(applicationContext) }.start()
+        }
         // Only while parked on the snapshot: one cheap probe, switch back if the PC answers.
         if (!onFallback) return
         val live = getUrl() ?: return
@@ -462,6 +476,53 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /** Show the bridge's calendar in the phone's own calendar app: turn it on, or see how it is doing. */
+    private fun calendarSync() {
+        if (PhoneCalendar.isOn(this)) showCalendarStatus()
+        // Answers at once, with no prompt, when access was given before.
+        else ActivityCompat.requestPermissions(this, PhoneCalendar.PERMISSIONS, REQUEST_CALENDAR)
+    }
+
+    private fun showCalendarStatus() {
+        AlertDialog.Builder(this)
+            .setTitle("Calendar sync")
+            .setMessage(PhoneCalendar.status(this))
+            .setPositiveButton("Sync now") { _, _ -> syncCalendar() }
+            .setNegativeButton("Turn off") { _, _ ->
+                Thread {
+                    PhoneCalendar.turnOff(applicationContext)
+                    onLiveUi { Toast.makeText(this, "Calendar sync is off", Toast.LENGTH_SHORT).show() }
+                }.start()
+            }
+            .setNeutralButton("Close", null)
+            .show()
+    }
+
+    private fun syncCalendar() {
+        Toast.makeText(this, "Syncing calendar…", Toast.LENGTH_SHORT).show()
+        Thread {
+            PhoneCalendar.sync(applicationContext)
+            onLiveUi { showCalendarStatus() }
+        }.start()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code != REQUEST_CALENDAR) return
+        if (!PhoneCalendar.allowed(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Calendar sync")
+                .setMessage("Calendar access is off. Allow it in the phone's settings for this app, then try again.")
+                .setPositiveButton("Close", null)
+                .show()
+            return
+        }
+        PhoneCalendar.turnOn(this)
+        syncCalendar()
+    }
+
+    // Android 13+ gets here through the callback registered in onCreate.
+    @SuppressLint("GestureBackNavigation")
     override fun onBackPressed() {
         if (web.canGoBack()) {
             web.goBack()
@@ -479,7 +540,9 @@ class MainActivity : Activity() {
                 arrayOf(
                     "Change server URL", "Reload", "Open cloud snapshot",
                     "Try live server", "Change snapshot URL", "Pair widget",
-                    "Widget skill", "Exit"
+                    "Widget skill",
+                    if (PhoneCalendar.isOn(this)) "Calendar sync: on" else "Turn on calendar sync",
+                    "Exit"
                 )
             ) { _, which ->
                 when (which) {
@@ -494,9 +557,14 @@ class MainActivity : Activity() {
                     4 -> promptForFbUrl()
                     5 -> pairWidget()
                     6 -> pickWidgetSkill()
-                    7 -> finish()
+                    7 -> calendarSync()
+                    8 -> finish()
                 }
             }
             .show()
+    }
+
+    private companion object {
+        const val REQUEST_CALENDAR = 2 // 1 is the microphone
     }
 }

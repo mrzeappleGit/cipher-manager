@@ -3,10 +3,12 @@ import ReactDOM from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 import { ConnectionGate } from "./components/ConnectionGate";
 import { ignoreStrayPresses } from "./lib/strayPress";
+import { initTheme } from "./lib/theme";
 import "./index.css";
 
 const App = React.lazy(() => import("./App"));
 
+initTheme();
 ignoreStrayPresses();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

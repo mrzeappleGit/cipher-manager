@@ -2,8 +2,10 @@
 // the shared on-disk app state so desktop and web-server clients converge.
 
 import { useSyncExternalStore } from "react";
+import { api } from "../api";
 import type { FacecamLayout } from "../types";
 import { mirrorAppState } from "./appState";
+import { isPatchrookDesktop } from "./patchrook";
 import { notify } from "./toast";
 
 export type ProviderId = "anthropic" | "openai" | "gemini" | "openai-compatible";
@@ -489,6 +491,40 @@ function subscribe(l: () => void): () => void {
 
 export function useSettings(): AppSettings {
   return useSyncExternalStore(subscribe, getSettings, getSettings);
+}
+
+// A desktop-only preference. AppSettings is mirrored to the phone and passed
+// to assistant tools, so neither it nor localStorage ever holds this address.
+let patchrookUrl = "";
+let patchrookReady: Promise<void> | undefined;
+let patchrookLoaded = false;
+const patchrookListeners = new Set<() => void>();
+
+function applyPatchrookUrl(url: string) {
+  patchrookUrl = url;
+  patchrookLoaded = true;
+  for (const listener of patchrookListeners) listener();
+}
+
+function subscribePatchrook(listener: () => void) {
+  if (!isPatchrookDesktop()) return () => {};
+  patchrookListeners.add(listener);
+  patchrookReady ??= api.patchrookDashboardUrl().then(applyPatchrookUrl, () => {
+    applyPatchrookUrl("");
+    notify.error("Couldn’t read the Patchrook dashboard URL. Check Settings → Connections.");
+  });
+  return () => patchrookListeners.delete(listener);
+}
+
+/** Null only while reading the desktop preference. An empty string is unconfigured. */
+export function usePatchrookUrl(): string | null {
+  return useSyncExternalStore(subscribePatchrook, () =>
+    !isPatchrookDesktop() ? "" : patchrookLoaded ? patchrookUrl : null);
+}
+
+export async function savePatchrookUrl(url: string): Promise<void> {
+  await patchrookReady;
+  applyPatchrookUrl(await api.patchrookDashboardUrl(url));
 }
 
 // Cache summaries per day so we don't re-call the API needlessly.

@@ -2,9 +2,9 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, isSnapshot, isTauri } from "../api";
-import { CalendarCity, CalendarList, type View } from "../components/CalendarCity";
+import { CalendarCity, type View } from "../components/CalendarCity";
 import { openMeeting, openTask, useDeckData } from "../components/DeckReminders";
-import { Hero, Page } from "../components/Layout";
+import { Page } from "../components/Layout";
 import { Markdown } from "../components/Markdown";
 import { ActionText } from "../components/MeetingActions";
 import { actionParts, NoteActions, PrepFollowUps, TodoMeetingLink } from "../components/MeetingFollowUp";
@@ -15,7 +15,7 @@ import { useDay } from "../lib/day";
 import * as deck from "../lib/deck";
 import { addTodo, clearDoneTodos, removeTodo, toggleIgnore, toggleTodo, useIgnored, useTodos, useTodoStatus } from "../lib/deckStore";
 import { formatDate, formatDateTime, formatDay } from "../lib/format";
-import { isPhone, useWindowSize } from "../lib/frame";
+import { useWindowSize } from "../lib/frame";
 import {
   aiExtractTasks,
   aiNameSpeakers,
@@ -55,7 +55,6 @@ export default function DeckPage() {
   const { data, error, loading, reload, updatedAt } = useDeckData();
   const day = useDay();
   const { now } = day;
-  const phone = isPhone(useWindowSize());
 
   const [view, setView] = useState<View>("day");
   const [task, setTask] = useState<deck.ParsedTask | null>(null);
@@ -81,8 +80,8 @@ export default function DeckPage() {
   };
 
   return (
-    <Page title={phone ? "Calendar & tasks" : undefined}>
-      {phone ? <CalendarList {...calendar} /> : <Hero><CalendarCity {...calendar} /></Hero>}
+    <Page title="Calendar & tasks">
+      <CalendarCity {...calendar} />
       {sample.tasks && (
         <Notice>
           These tasks are samples.{" "}
@@ -113,7 +112,7 @@ export default function DeckPage() {
   );
 }
 
-/** One column below the city: its name, how many, its rows. */
+/** One column below the diary: its name, how many, its rows. */
 const Column = ({ title, n, className, children }: { title: string; n?: number; className?: string; children: ReactNode }) => (
   <section className={cn("column", className)}>
     <h2>{title}{!!n && <span> {n}</span>}</h2>

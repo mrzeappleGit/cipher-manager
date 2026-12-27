@@ -73,7 +73,7 @@ export default function ScribePanel() {
 
   return (
     // index.css gives every window this narrow its touch sizes, but this one is 320 by 220 and used with a mouse.
-    <div className="flex h-screen w-screen flex-col cut-10 border-[1.5px] border-outline-2 bg-surface-1 [&_.btn]:min-h-7 [&_.btn-icon]:w-7 [&_.btn-icon]:-outline-offset-2 [&_.field]:min-h-7 [&_.link]:-my-1 [&_.link]:py-1 [&_.menu]:max-h-[90vh] [&_.menu]:max-w-66 [&_.menu]:wrap-anywhere [&_.menu>button]:min-h-7 [&_.menu>button]:py-0">
+    <div className="journal-paper flex h-screen w-screen flex-col rounded-lg border-[1.5px] border-outline-2 bg-surface-1 [&_.btn]:min-h-7 [&_.btn-icon]:w-7 [&_.btn-icon]:-outline-offset-2 [&_.field]:min-h-7 [&_.link]:-my-1 [&_.link]:py-1 [&_.menu]:max-h-[90vh] [&_.menu]:max-w-66 [&_.menu]:wrap-anywhere [&_.menu>button]:min-h-7 [&_.menu>button]:py-0">
       <header className="flex flex-none items-center gap-1 py-1 pl-3 pr-2.5">
         <h1 className="mr-auto flex items-center gap-2">
           {busy && <Spinner className="size-3.5 text-muted" />}

@@ -16,6 +16,10 @@ use crate::model::*;
 use crate::parse;
 use crate::pricing;
 
+mod patchrook;
+pub(crate) use patchrook::patchrook_origin;
+pub use patchrook::Summary as PatchrookSummary;
+
 /// In-memory cache so the dashboard and project list load instantly after
 /// the first (expensive) scan of `~/.claude`.
 #[derive(Default)]
@@ -1526,6 +1530,25 @@ pub fn relay_stop() {
     }
 }
 
+/// Desktop only. Keep review data out of shared state and the web server.
+#[tauri::command]
+pub async fn patchrook_summary(
+    app: tauri::AppHandle,
+    dashboard_url: String,
+) -> Result<PatchrookSummary, &'static str> {
+    use tauri::Manager;
+    let dir = app.path().app_local_data_dir().map_err(|_| "config_unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let saved = patchrook_config(&dir, None)?;
+        if saved != format!("{}/", patchrook_origin(&dashboard_url)?) {
+            return Err("invalid_url");
+        }
+        patchrook::fetch(&saved)
+    })
+    .await
+    .map_err(|_| "offline")?
+}
+
 // ---------------------------------------------------------------------------
 // Home Assistant conversation — free text to HA's own intent engine, which
 // already knows the user's entities/areas. Returns the spoken reply.
@@ -1925,6 +1948,53 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     temp.as_file().sync_all().map_err(|e| e.to_string())?;
     temp.persist(path).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+// Keep this desktop preference outside the shared *.json store and the document
+// tree. A missing argument reads it. An empty string disconnects this desktop.
+#[tauri::command]
+pub async fn patchrook_dashboard_url(
+    app: tauri::AppHandle,
+    dashboard_url: Option<String>,
+) -> Result<String, &'static str> {
+    use tauri::Manager;
+    let dir = app.path().app_local_data_dir().map_err(|_| "config_unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || patchrook_config(&dir, dashboard_url.as_deref()))
+        .await
+        .map_err(|_| "config_unavailable")?
+}
+
+fn patchrook_config(dir: &Path, update: Option<&str>) -> Result<String, &'static str> {
+    let file = dir.join("patchrook-url.txt");
+    let value = match update {
+        Some(raw) => raw.to_owned(),
+        None => match fs::read_to_string(&file) {
+            Ok(saved) => saved,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(String::new()),
+            Err(_) => return Err("config_unavailable"),
+        },
+    };
+    let url = if value.is_empty() { value } else { format!("{}/", patchrook_origin(&value)?) };
+    if update.is_some() {
+        fs::create_dir_all(dir).map_err(|_| "config_unavailable")?;
+        atomic_write(&file, url.as_bytes()).map_err(|_| "config_unavailable")?;
+    }
+    Ok(url)
+}
+
+#[test]
+fn patchrook_config_is_local_blank_by_default_and_validates_on_read_and_write() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    assert_eq!(patchrook_config(dir, None).unwrap(), "");
+    let url = "https://review.example.ts.net:8443/";
+    assert_eq!(patchrook_config(dir, Some(url)).unwrap(), url);
+    assert!(patchrook_config(dir, Some("http://invalid")).is_err());
+    assert_eq!(patchrook_config(dir, None).unwrap(), url);
+    fs::write(dir.join("patchrook-url.txt"), "https://example.org").unwrap();
+    assert!(patchrook_config(dir, None).is_err());
+    assert_eq!(patchrook_config(dir, Some("")).unwrap(), "");
+    assert_eq!(patchrook_config(dir, None).unwrap(), "");
 }
 
 /// Every execution entry point uses the same persisted, fail-closed switch.

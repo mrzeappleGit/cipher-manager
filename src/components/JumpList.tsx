@@ -11,7 +11,8 @@ import { openJobs } from "../lib/jobs";
 import { createMission, useMissionConnection } from "../lib/missions";
 import { findScreens, placeOf, PLACES } from "../lib/navigation";
 import { openRundown } from "../lib/rundown";
-import { getSettings } from "../lib/settings";
+import { getSettings, usePatchrookUrl } from "../lib/settings";
+import { openPatchrook, patchrookOrigin } from "../lib/patchrook";
 import { notify } from "../lib/toast";
 import { useCachedAsync } from "../lib/useAsync";
 import { searchSources } from "../lib/useSourceSearch";
@@ -40,6 +41,7 @@ const HIDDEN = new Set(PLACES.filter((p) => p.label === p.pages[0].label).map((p
 /** What the text finds. Files take the longest, and are only looked up from three letters on. What stays on this PC is not made into a mission either. */
 export function useJump(text: string, onPc: boolean) {
   const navigate = useNavigate();
+  const patchrookUrl = usePatchrookUrl();
   const projects = useCachedAsync("projects", api.listProjects);
   const apps = useCachedAsync("palette-apps", api.listApps);
   const query = text.trim();
@@ -92,6 +94,10 @@ export function useJump(text: string, onPc: boolean) {
         { key: "act:universal", label: "Universal search", place: <kbd className="max-md:hidden">Ctrl+Alt+Space</kbd>,
           run: () => void api.openSearchWindow().catch((e) => notify.error(`Couldn't open search: ${e}`)) },
         { key: "act:jobs", label: "Show jobs", does: "shows the jobs", run: () => openJobs() },
+        ...(patchrookUrl && patchrookOrigin(patchrookUrl) ? [{
+          key: "act:patchrook", label: "Open Patchrook dashboard", does: "opens the dashboard in your browser",
+          run: () => openPatchrook(patchrookUrl),
+        }] : []),
         { key: "act:refresh", label: "Refresh data", does: "reads the data again",
           run: async () => { await api.refresh().catch(() => {}); window.location.reload(); } },
         ...(pause === undefined ? [] : [{
@@ -122,7 +128,7 @@ export function useJump(text: string, onPc: boolean) {
         run: () => void api.openPath(f.path).catch((e) => notify.error(`Couldn't open ${f.name}: ${e}`)),
       })),
     ];
-  }, [query, locked, onPc, projects.data, apps.data, found, navigate, pause]);
+  }, [query, locked, onPc, projects.data, apps.data, found, navigate, pause, patchrookUrl]);
 
   return { items, loading: projects.loading || apps.loading || (query.length >= 3 && !found), failed: !!(projects.error || apps.error || (found && files!.failed)) };
 }

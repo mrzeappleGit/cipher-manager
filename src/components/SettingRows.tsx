@@ -1,49 +1,9 @@
-// What the settings are made of: a tower for each group. Its floors are the settings: the name at the left, in the wall
-// what you set (a lit window is on), at the right how it is going and the buttons. The styles are in settings.css.
+// Each section keeps labels, controls, and feedback aligned on the same rule.
 
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "./ui";
 
-const FACE = "var(--color-surface-1)";
-const EDGE = { fill: "none", stroke: "var(--color-edge)", strokeWidth: 2 };
-const TRIM = { fill: "none", stroke: "#1b1f2b", strokeWidth: 2 };
-
-/** The top of a tower. Its two ends keep their shape, only the piece between them grows with the wall. */
-function Roof() {
-  return (
-    <svg className="roof" aria-hidden="true">
-      <rect x="99" y="76" height="28" fill={FACE} style={{ width: "calc(100% - 302px)" }} />
-      <rect x="99" y="75" height="2" fill="var(--color-edge)" style={{ width: "calc(100% - 302px)" }} />
-      <rect x="99" y="83" height="2" fill="#1b1f2b" style={{ width: "calc(100% - 302px)" }} />
-      <path d="M0 104V94L18 76H100V104Z" fill={FACE} />
-      <path d="M10 84H100" {...TRIM} />
-      <path d="M1 104V94L18 76H100M66 76V0M56 12H76M59 22H73" {...EDGE} />
-      <svg x="100%" className="overflow-visible">
-        <path d="M-204 104V76H-144V60L-126 42H-42V76H0V104Z" fill={FACE} />
-        <path d="M-204 84H0M-134 50H-42" {...TRIM} />
-        <path d="M-204 76H-144V60L-126 42H-42V76H-1V104M-204 76V64H-174V76M-194 64V54" {...EDGE} />
-      </svg>
-    </svg>
-  );
-}
-
-/** The top of a narrow tower, `tall` with room for words. */
-function Head({ tall }: { tall?: boolean }) {
-  const top = tall ? 1 : 58;
-  const line = `M1 113V107L10 97V${top}H114L138 ${top + 24}V97L147 107V113`;
-  return (
-    <svg className="roof narrow" width="148" height="113" aria-hidden="true">
-      <path d={line} fill={FACE} />
-      <path d="M10 97H138" {...TRIM} />
-      <path d={tall ? line : `${line}M36 58V28M28 36H44M31 44H41`} {...EDGE} />
-    </svg>
-  );
-}
-
-/**
- * One group. `wide` has room for fields in the wall, without it there are only switches. `control` is a switch for the group as a whole,
- * `sign` words on the head of a narrow tower. A group whose rows are not there yet has no tower: `bare`.
- */
+/** A section with an optional summary, master switch and status. */
 export function Part({ title, about, right, note, noteId, sign, control, wide, bare, children }: {
   title: ReactNode; about?: ReactNode; right?: ReactNode; note?: ReactNode; noteId?: string; sign?: ReactNode; control?: ReactNode; wide?: boolean; bare?: boolean; children?: ReactNode;
 }) {
@@ -55,7 +15,6 @@ export function Part({ title, about, right, note, noteId, sign, control, wide, b
           {about && <div className="about">{about}</div>}
         </div>
         <div className="wall">
-          {wide ? <Roof /> : <Head tall={!!sign} />}
           {sign && <div className="sign">{sign}</div>}
           {control}
         </div>
@@ -96,7 +55,7 @@ export function Setting({ id, helpId = id && `${id}-help`, label, help, note, si
 /** The ids of what `Setting` says about a control, for its aria-describedby. */
 export const saidOf = (id: string, help?: ReactNode, note?: ReactNode) => [help && `${id}-help`, note && `${id}-help-more`].filter(Boolean).join(" ") || undefined;
 
-/** The switch: a window with two panes. Its label is stretched over the whole row, so a press on the name counts too. */
+/** A labelled switch. Its label is stretched over the whole row, so a press on the name counts too. */
 export function Light({ label, describedBy, checked, onChange, disabled }: { label: string; describedBy?: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <label className="light-switch">
@@ -116,7 +75,7 @@ export function SwitchSetting({ label, help, note, children, ...control }: { lab
   );
 }
 
-/** A state that you don't switch here: one window, lit while it is so. */
+/** A state that you don't switch here: show its state alongside the text. */
 export function Lamp({ on, children }: { on?: boolean; children: ReactNode }) {
   return <span className={cn("state-lamp", on && "on")}>{children}</span>;
 }

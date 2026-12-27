@@ -25,7 +25,7 @@ function route(c: Checkpoint, missions: Mission[]) {
     if (mission && source === "missions") {
       const id = decodeURIComponent(mission[1]);
       const m = missions.find(x => x.id === id);
-      if (m && safe(id)) return { projectId: m.projectId, title: m.title, to: localRef };
+      if (m && safe(id)) return { projectId: m.projectId, missionId: id, title: m.title, to: localRef };
     }
   } catch { /* Keep the saved handoff on malformed links. */ }
   return null;
@@ -77,20 +77,20 @@ const Columns = ({ children, other, more }: { children?: ReactNode; other?: Reac
   </section>
 );
 
-export function useProjectScopes({ projectId, projectPath, sessions, s }: Props & { s: Snapshot }) {
+export function useProjectScopes({ projectId, projectPath, sessions, s }: Props & { s: Snapshot | null }) {
   const missions = useMissions();
   const projects = new Map<string, string>();
   const scope = new Set([projectId]);
   const path = (p: string) => p.replace(/^\\\\\?\\/, "").replaceAll("\\", "/").replace(/\/$/, "").toLowerCase();
-  for (const root of s.roots) {
+  for (const root of s?.roots ?? []) {
     projects.set(root.id, root.path.replace(/^\\\\\?\\/, ""));
     if (projectPath && path(root.path) === path(projectPath)) scope.add(root.id);
   }
-  const links = useMemo(() => new Map(s.checkpoints.map(c => [c.id, route(c, missions)])), [s.checkpoints, missions]);
+  const links = useMemo(() => new Map(s?.checkpoints.map(c => [c.id, route(c, missions)])), [s?.checkpoints, missions]);
   // Projects can fold Codex and Antigravity sessions into a Claude project.
   // Use the already loaded session index rather than matching display names.
   const merged = new Set(sessions?.filter(x => x.tool === "codex" || x.tool === "antigravity").map(x => x.id));
-  for (const c of s.checkpoints) {
+  for (const c of s?.checkpoints ?? []) {
     if (!c.projectId || c.relinked) continue;
     const link = links.get(c.id);
     if (link?.projectId === projectId || (link?.sessionId && merged.has(link.sessionId))) scope.add(c.projectId);
@@ -106,13 +106,13 @@ function usable(s: Snapshot, x: Choice) {
   return x.localRef === "/deck" ? !s.paused && source?.enabled && source.status === "fresh" : s.checkpoints.some((c) => c.id === x.id);
 }
 
-const isOpen = (c: Checkpoint) => !c.done && !c.dismissed && !snoozed(c);
+export const isOpenCheckpoint = (c: Checkpoint) => !c.done && !c.dismissed && !snoozed(c);
 /** Whether saved work leads Today: what is recommended, what you are working on, or without any suggestion the newest open handoff. */
 export function hasLead(s: Snapshot | null) {
   if (!s) return false;
   const { suggested, current, alternatives } = s.recommendation;
   return [suggested, current].some((x) => x && usable(s, x)) ||
-    (!alternatives.some((x) => usable(s, x)) && [...s.checkpoints, ...s.unassigned].some(isOpen));
+    (!alternatives.some((x) => usable(s, x)) && [...s.checkpoints, ...s.unassigned].some(isOpenCheckpoint));
 }
 
 const SOURCE_STATE: Record<Source["status"], string> = {
@@ -162,7 +162,7 @@ function Handoffs({ projectId, projectPath, sessions, s, otherwise, children }: 
   const saved: Checkpoint[] = checkpoints.filter(c => c.id !== current?.id && c.id !== suggested?.id &&
     c.id !== local?.id && !alternatives.some(a => a.id === c.id));
   if (!projectId) saved.push(...s.unassigned);
-  const firstOpen = saved.findIndex(isOpen);
+  const firstOpen = saved.findIndex(isOpenCheckpoint);
   const firstSaved = !current && !suggested && !local && !alternatives.length && firstOpen >= 0 ? saved.splice(firstOpen, 1)[0] : null;
   const projectStep = projectId ? current ?? suggested ?? local : null;
   const projectWork = projectId && !projectStep ? firstSaved : null;

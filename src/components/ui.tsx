@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Ellipsis, Loader2, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { ChapterLabel } from "./ChapterLabel";
 
 export const cn = clsx;
 
@@ -113,14 +114,15 @@ export function PathLine({ path, className }: { path: string; className?: string
 }
 
 /** One plain sentence, and the button that fills the gap. */
-export function EmptyState({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
-  return (
-    <div className="flex max-w-[60ch] flex-col items-start gap-1 py-5">
-      <p>{title}</p>
+export function EmptyState({ title, hint, chapter, children }: { title: string; hint?: string; chapter?: string; children?: ReactNode }) {
+  const message = (
+    <div className={cn("flex max-w-[60ch] flex-col items-start gap-1", !chapter && "py-5")}>
+      <p className="title">{title}</p>
       {hint && <p className="text-muted">{hint}</p>}
       {children && <div className="mt-3 flex flex-wrap gap-2.5">{children}</div>}
     </div>
   );
+  return chapter ? <div className="journal-empty"><ChapterLabel page={chapter} />{message}</div> : message;
 }
 
 /** One line about the whole page or group: sample data, a feed that is down. `tone="bad"` is read out at once. */

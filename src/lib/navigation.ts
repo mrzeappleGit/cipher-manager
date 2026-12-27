@@ -43,6 +43,7 @@ export const PLACES: Place[] = [
   { label: "Projects", phone: "Projects", pages: [
     ...(desktop ? [short("Map", item("/map", "Project map", "graph", "connections", "relationships", "work map"))] : []),
     desktop ? short("List", item("/projects", "Projects", "coding projects")) : item("/projects", "Projects", "coding projects"),
+    ...(desktop ? [item("/patchrook", "Patchrook", "pull requests", "pr reviews", "github reviews")] : []),
     item("/ask", "Recall history", "ask", "past conversations"),
     item("/search", "Search", "transcripts", "messages"),
   ] },

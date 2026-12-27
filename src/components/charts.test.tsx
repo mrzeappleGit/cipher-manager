@@ -1,37 +1,49 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { DayUsage } from "../types";
-import { StreetUnit, TokenStreet, TokenWeeks, useStreet } from "./charts";
+import { DailyUnit, TokenDays, TokenWeeks, useDailyTokens } from "./charts";
 
 afterEach(cleanup);
 
 const now = new Date(2026, 11, 22, 21);
 const used = (day: string, output: number): DayUsage => ({ day, messageCount: 3, costUsd: 0, tokens: { input: 0, output, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 } });
-const Street = ({ days, weeks = 4 }: { days: DayUsage[]; weeks?: number }) => {
-  const street = useStreet(days, { weeks, now, width: weeks === 2 ? 350 : 1344, high: 290 });
-  return <><StreetUnit of={street} /><TokenStreet of={street} /></>;
+const Daily = ({ days, weeks = 4 }: { days: DayUsage[]; weeks?: number }) => {
+  const daysChart = useDailyTokens(days, { weeks, now, width: weeks === 2 ? 350 : 1344, high: 290 });
+  return <><DailyUnit of={daysChart} /><TokenDays of={daysChart} /></>;
 };
-const lit = () => [...document.querySelectorAll(".lit")].map((p) => p.getAttribute("d")!.split("M").length - 1);
+const blocks = () => [...document.querySelectorAll(".blocks")].map((p) => p.getAttribute("d")!.split("M").length - 1);
 
-it("draws one tower a day with its windows, and a fence for a day with nothing", () => {
-  render(<Street days={[used("2026-12-20", 2_600_000), used("2026-12-21", 900_000), used("2026-12-22", 1_400_000)]} />);
-  screen.getByText("In millions per day. One lit window is 50K tokens, a line marks every 500K");
-  expect(lit()).toEqual([52, 18, 28]);
-  expect(document.querySelectorAll(".fence")).toHaveLength(25);
+it("preserves each day’s block count and distinguishes inactive days", () => {
+  render(<Daily days={[used("2026-12-20", 2_600_000), used("2026-12-21", 900_000), used("2026-12-22", 1_400_000)]} />);
+  screen.getByText("In millions per day. Each block represents 50K tokens.");
+  expect(blocks()).toEqual([52, 18, 28]);
+  expect(document.querySelectorAll(".no-tokens")).toHaveLength(25);
 });
 
 it("is one stop for the keyboard, and every day can be read there", () => {
-  render(<Street days={[used("2026-12-21", 900_000), used("2026-12-22", 1_400_000), used("2026-12-23", 100_000)]} weeks={2} />);
-  const street = screen.getByRole("slider", { name: "Tokens per day" });
+  render(<Daily days={[used("2026-12-21", 900_000), used("2026-12-22", 1_400_000), used("2026-12-23", 100_000)]} weeks={2} />);
+  const daysChart = screen.getByRole("slider", { name: "Tokens per day" });
   // What is filed under a later UTC day is still today's.
-  expect(street.getAttribute("aria-valuetext")).toBe("Tue, Dec 22, today so far: 1.5M tokens, 6 messages");
-  fireEvent.focus(street);
-  fireEvent.keyDown(street, { key: "ArrowLeft" });
-  expect(street.getAttribute("aria-valuetext")).toBe("Mon, Dec 21: 900K tokens, 3 messages");
-  fireEvent.keyDown(street, { key: "Home" });
-  expect(street.getAttribute("aria-valuetext")).toBe("Wed, Dec 9: no activity");
-  fireEvent.keyDown(street, { key: "ArrowLeft" });
-  expect(street.getAttribute("aria-valuenow")).toBe("1");
+  expect(daysChart.getAttribute("aria-valuetext")).toBe("Tue, Dec 22, today so far: 1.5M tokens, 6 messages");
+  fireEvent.focus(daysChart);
+  fireEvent.keyDown(daysChart, { key: "ArrowLeft" });
+  expect(daysChart.getAttribute("aria-valuetext")).toBe("Mon, Dec 21: 900K tokens, 3 messages");
+  fireEvent.keyDown(daysChart, { key: "Home" });
+  expect(daysChart.getAttribute("aria-valuetext")).toBe("Wed, Dec 9: no activity");
+  fireEvent.keyDown(daysChart, { key: "ArrowLeft" });
+  expect(daysChart.getAttribute("aria-valuenow")).toBe("1");
+});
+
+it("maps touch positions to the visible width and clamps both ends", () => {
+  render(<Daily days={[used("2026-12-22", 100)]} weeks={2} />);
+  const chart = screen.getByRole("slider", { name: "Tokens per day" });
+  chart.getBoundingClientRect = () => new DOMRect(30, 0, 280, 100);
+  fireEvent.pointerDown(chart, { clientX: 180, pointerType: "touch" });
+  expect(chart.getAttribute("aria-valuenow")).toBe("8");
+  fireEvent.pointerMove(chart, { clientX: 310, pointerType: "touch" });
+  expect(chart.getAttribute("aria-valuetext")).toBe("Tue, Dec 22, today so far: 100 tokens, 3 messages");
+  fireEvent.pointerMove(chart, { clientX: 20, pointerType: "touch" });
+  expect(chart.getAttribute("aria-valuenow")).toBe("1");
 });
 
 it("chooses a week, from the first one with anything in it", () => {

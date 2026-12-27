@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, isSnapshot } from "../api";
+import { MissionStamp } from "../components/continuity/GoalStreet";
 import { MissionState } from "../components/MissionState";
 import { Page } from "../components/Layout";
 import { MissionContext } from "../components/MissionContext";
@@ -25,8 +26,8 @@ type Filter = (typeof FILTERS)[number]["value"];
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const done = (m: Mission) => m.plan.filter((p) => p.done).length;
-/** A step as a window: lit once it is done, framed while it is the next one. */
-const windows = (m: Mission) => { const at = m.plan.findIndex((p) => !p.done); return m.plan.map((p, i) => p.done ? "lit" : i === at ? "now" : undefined); };
+/** Progress markers follow the order of the checklist, even when steps are checked out of sequence. */
+const stepMarks = (m: Mission) => { const at = m.plan.findIndex((p) => !p.done); return m.plan.map((p, i) => p.done ? "checked" : i === at ? "now" : undefined); };
 const isOpen = (m: Mission) => !m.goal?.archived && !["complete", "archived"].includes(m.status);
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -62,7 +63,7 @@ function MissionList({ objective, setObjective, filter, setFilter }: { objective
   return (
     <Page title="Missions">
       {isSnapshot() && <Notice>This is a saved snapshot. Open the app to change missions.</Notice>}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pt-1">
+      <div className="mission-toolbar">
         <form
           className="field-box w-full max-w-160 md:order-2 md:w-auto md:flex-1"
           onSubmit={(e) => {
@@ -81,32 +82,33 @@ function MissionList({ objective, setObjective, filter, setFilter }: { objective
         {missions.length > 0 && <Choice label="Filter missions" options={FILTERS.map((f) => ({ ...f, label: `${f.label} (${lists[f.value].length})` }))} value={filter} onChange={setFilter} />}
       </div>
       {shown.length === 0 && (
-        <EmptyState title={!missions.length ? "A mission keeps an objective, its steps, its sources and its results together." : filter === "open" ? "No open missions." : "No finished missions yet."}>
-          {!locked && filter !== "complete" && <Button onClick={() => field.current?.focus()}>Create a mission</Button>}
-          {!missions.length && isContinuityDesktop() && <Link to="/goals" className="link self-center px-1">Goals &amp; approvals</Link>}
-        </EmptyState>
+        <div className="mission-empty">
+          <MissionStamp />
+          <EmptyState
+            title={!missions.length ? "Your first mission" : filter === "open" ? "No open missions." : "No finished missions yet."}
+            hint={!missions.length ? "A mission keeps an objective, its steps, its sources and its results together." : undefined}
+          >
+            {!locked && filter !== "complete" && <Button onClick={() => field.current?.focus()}>Create a mission</Button>}
+            {!missions.length && isContinuityDesktop() && <Link to="/goals" className="link self-center px-1">Goals &amp; approvals</Link>}
+          </EmptyState>
+        </div>
       )}
-      <ul className="lines">
+      <ul className="mission-index">
         {shown.map((m) => (
           <li key={m.id}>
-            {/* Three cells, each with a second line under the first. In a wide window the lines become columns. */}
-            <Link to={`/missions/${m.id}`} className="row grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 gap-y-1 py-3 md:grid-cols-[minmax(0,1fr)_10.5rem_8.5rem] md:gap-x-8 xl:grid-cols-[minmax(0,1fr)_170px_9.5rem_9rem_6rem] 2xl:grid-cols-[minmax(0,4fr)_minmax(0,6fr)_170px_9.5rem_9rem_6rem]">
-              <div className="min-w-0 [overflow-wrap:anywhere] 2xl:contents">
-                <div className="line-clamp-2 font-semibold" title={m.title}>{m.title}</div>
-                <div className="line-clamp-2 max-w-[80ch] text-muted empty:max-2xl:hidden max-md:hidden">{m.objective !== m.title && m.objective}</div>
+            <Link to={`/missions/${m.id}`} className="mission-row" data-status={m.status}>
+              <MissionStamp />
+              <div className="mission-label">
+                <strong className="line-clamp-2" title={m.title}>{m.title}</strong>
+                {m.objective !== m.title && <span className="line-clamp-2 text-muted max-md:hidden">{m.objective}</span>}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-col md:items-start xl:contents">
-                <span className="flex min-h-[21px] items-center max-xl:empty:hidden">
-                  {m.plan.length > 0 && <span className="steps" role="img" aria-label={`${done(m)} of ${count(m.plan.length, "step")} done`}>{windows(m).map((look, i) => <i key={i} className={look} />)}</span>}
-                </span>
-                <span className="text-muted">
-                  {m.plan.length ? `${done(m)} of ${count(m.plan.length, "step")}` : "no steps yet"}
-                  {m.runs.length > 0 && `, ${count(m.runs.length, "run")}`}
-                </span>
+              <div className="mission-count">
+                {m.plan.length > 0 && <span className="steps" role="img" aria-label={`${done(m)} of ${count(m.plan.length, "step")} done`}>{stepMarks(m).map((look, i) => <i key={i} className={look} />)}</span>}
+                <span>{m.plan.length ? `${done(m)} of ${count(m.plan.length, "step")}` : "no steps yet"}{m.runs.length > 0 && `, ${count(m.runs.length, "run")}`}</span>
               </div>
-              <div className="flex flex-col max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:items-end max-md:justify-between max-md:self-stretch xl:contents">
-                <span className="flex"><MissionState status={m.status} /></span>
-                <span className="text-muted xl:text-right">{formatRelative(m.updatedAt)}</span>
+              <div className="mission-status">
+                <MissionState status={m.status} />
+                <span className="text-muted">{formatRelative(m.updatedAt)}</span>
               </div>
             </Link>
           </li>
@@ -255,12 +257,13 @@ function MissionDetail({ mission: m }: { mission: Mission }) {
       )}
 
       {(m.plan.length > 0 || next) && (
-        <section className="now-at" aria-label="Where it stands">
+        <section className="now-at" aria-label="Where it stands" data-status={m.status}>
+          <MissionStamp />
           <div>
             {m.plan.length > 0 && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <ol className="steps" aria-label="Steps">
-                  {windows(m).map((look, i) => <li key={m.plan[i].id} title={m.plan[i].text}><i className={look} /><span className="sr-only">{m.plan[i].text}{look && (look === "lit" ? ", done" : ", current step")}</span></li>)}
+                  {stepMarks(m).map((look, i) => <li key={m.plan[i].id} title={m.plan[i].text}><i className={look} /><span className="sr-only">{m.plan[i].text}{look && (look === "checked" ? ", done" : ", current step")}</span></li>)}
                 </ol>
                 {at >= 0 && <span className="text-muted">Step {at + 1} of {m.plan.length}</span>}
               </div>
@@ -272,7 +275,7 @@ function MissionDetail({ mission: m }: { mission: Mission }) {
         </section>
       )}
 
-      <div className="mt-4 grid gap-x-8 gap-y-9 xl:grid-cols-[minmax(0,1fr)_clamp(340px,27vw,440px)]">
+      <div className="mission-spread mt-4 grid gap-x-8 gap-y-9 xl:grid-cols-[minmax(0,1fr)_clamp(340px,27vw,440px)]">
         <div className="min-w-0">
           <div className="group-head max-md:min-h-[45px] max-md:flex-wrap">
             <Choice
@@ -293,7 +296,7 @@ function MissionDetail({ mission: m }: { mission: Mission }) {
 
           {tab === "plan" && (
             <div className="grid gap-x-10 gap-y-9 min-[87.5rem]:grid-cols-2">
-              <section aria-label="Plan" className="min-w-0">
+              <section aria-label="Plan" className="mission-plan min-w-0">
                 <ul>
                   {m.plan.map((p) => (
                     <li key={p.id} className="flex items-center">

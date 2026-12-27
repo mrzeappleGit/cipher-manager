@@ -1,6 +1,5 @@
-import { ChevronLeft, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { BookOpen, ChevronLeft, Moon, RefreshCw, Search, Sun } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api, snapshotGeneratedAt } from "../api";
 import { useAutomations } from "../lib/automations";
@@ -12,15 +11,16 @@ import { sayDay, sayNext, useDay } from "../lib/day";
 import { fmtTime } from "../lib/deck";
 import { openField } from "../lib/field";
 import { formatCompact, formatRelative } from "../lib/format";
-import { cityScale, FrameContext, isPhone, marginOf, railOf, useFrame, useWindowSize, type Size } from "../lib/frame";
+import { cityScale, isPhone, useWindowSize } from "../lib/frame";
 import { openJobs, useJobs } from "../lib/jobs";
 import { useMissions } from "../lib/missions";
 import { placeOf, PLACES } from "../lib/navigation";
 import { useNoteCount } from "../lib/noteCount";
 import { useSettings } from "../lib/settings";
+import { setDarkMode, useDarkMode } from "../lib/theme";
 import { useCachedAsync } from "../lib/useAsync";
 import { tokenTotal } from "../types";
-import { ThinTrack } from "./City";
+import { ChapterLabel } from "./ChapterLabel";
 import { useConnection } from "./ConnectionGate";
 import { JobsPanel } from "./JobsPanel";
 import { RecordingPill } from "./MeetingRecorder";
@@ -29,9 +29,7 @@ import { ConnectionStatus } from "./SourceHealth";
 import { Toaster } from "./Toaster";
 import { Button, cn, Spinner } from "./ui";
 import { VoicePill } from "./VoicePill";
-
-/** The pages with a city on top. A phone has room for one. */
-const CITY = ["/", "/deck", "/map"];
+import "../journal-header.css";
 
 const retry = () => void checkConnection();
 
@@ -43,13 +41,25 @@ function useKnownMode() {
   return { mode, known: known.current };
 }
 
-/** Asks Cipher, or jumps to a page, a project, a file. The same field stands in the head and on Today. */
-export const AskField = ({ className }: { className?: string }) => (
-  <button type="button" className={cn("ask", className)} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={openField}>
-    <span>Ask Cipher<span> or jump to anything</span></span>
+/** Asks Cipher or jumps to a page, a project or a file. */
+export const AskField = ({ className, compact }: { className?: string; compact?: boolean }) => (
+  <button type="button" className={cn("ask", className)} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="Ask Cipher or jump to anything" onClick={openField}>
+    {compact && <Search aria-hidden="true" />}
+    <span>Ask Cipher{!compact && <span> or jump to anything</span>}</span>
     <kbd>Ctrl+K</kbd>
   </button>
 );
+
+function Brand() {
+  return (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M28 6H13L4 15V26H18L27 17M13 16H20" />
+      </svg>
+      Cipher
+    </>
+  );
+}
 
 /** Acting mode in a few words, and the way to its switch. */
 export function ActingLink() {
@@ -90,29 +100,46 @@ function States({ phone, status }: { phone: boolean; status?: ReactNode }) {
   );
 }
 
-function Head({ phone, size, status }: { phone: boolean; size: Size; status?: ReactNode }) {
+function Head({ phone, status, navigation }: { phone: boolean; status?: ReactNode; navigation?: ReactNode }) {
+  const dark = useDarkMode();
   const day = useDay();
   const [what, left] = phone && day.state === "ready" && !day.timed.length ? ["Nothing on", "today"] : sayDay(day);
   const next = sayNext(day);
   return (
     <header className="top">
+      {navigation && (
+        <div className="journal-nav">
+          <Link className="journal-brand" to="/" aria-label="Cipher home"><Brand /></Link>
+          {navigation}
+          <div className="journal-tools">
+            <AskField compact />
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label="Dark mode"
+              aria-pressed={dark}
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+              onClick={() => setDarkMode(!dark)}
+            >
+              {dark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="words">
-        {!phone && <span className="name">cipherManager</span>}
-        {!phone && <AskField />}
         <time className="clock">{fmtTime(day.now)}</time>
         <p className="day">
           <span className={day.current && "text-cyan"}><span className="truncate">{what}</span> {left}</span>
           {next && !phone && <span className="text-muted"><span className="truncate">{next[0]}</span> {next[1]}</span>}
         </p>
-        {phone && <button type="button" className="link cipher" aria-haspopup="dialog" onClick={openField}>Cipher</button>}
+        {phone && <button type="button" className="journal-brand cipher" aria-label="Ask Cipher or jump to anything" aria-haspopup="dialog" onClick={openField}><Brand /></button>}
         <States phone={phone} status={status} />
       </div>
-      {!phone && <ThinTrack day={day} width={size.width} margin={marginOf(size)} />}
     </header>
   );
 }
 
-/** The eight places as signs that hang from the track. A phone has four, and More. */
+/** The same destinations in the journal header or at the foot of a phone. */
 function Signs({ phone, menu, onMenu }: { phone: boolean; menu: boolean; onMenu: () => void }) {
   const { pathname } = useLocation();
   const here = placeOf(pathname);
@@ -123,7 +150,7 @@ function Signs({ phone, menu, onMenu }: { phone: boolean; menu: boolean; onMenu:
         {PLACES.filter((p) => !phone || p.phone).map((p) => (
           <li key={p.label}>
             <Link to={p.pages[0].to} aria-current={p === here && !menu ? (pathname === p.pages[0].to ? "page" : "true") : undefined}>
-              {(phone && p.phone) || p.label}
+              {p.phone ?? p.label}
               {p.label === "Projects" && needs > 0 && <span className="needs"><span className="sr-only">, </span>{needs}<span className="sr-only"> waiting for you</span></span>}
             </Link>
           </li>
@@ -147,7 +174,7 @@ const ListCount = ({ of }: { of: string }) => {
   return !!n && <small> {n}</small>;
 };
 
-/** The pages of the place you are in. The open one is the title of the page. */
+/** The pages of a section stay on the shelf when a detail page is open. */
 export function PlacePages({ className }: { className?: string }) {
   const { pathname } = useLocation();
   // How many there are, where that says something before you go there.
@@ -158,14 +185,24 @@ export function PlacePages({ className }: { className?: string }) {
     "/goals": new Set(missions.flatMap((m) => m.goal?.id ?? [])).size, "/missions": missions.filter((m) => !["complete", "archived"].includes(m.status)).length,
   };
   const open = useRef<HTMLAnchorElement>(null);
+  const { width } = useWindowSize();
   // On a phone they can be wider than the screen.
-  useEffect(() => { open.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }, [pathname]); // no return: newer browsers answer a scroll with a promise
+  useEffect(() => { open.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }, [pathname, width]); // no return: newer browsers answer a scroll with a promise
   const place = placeOf(pathname);
   return place && (
     <nav className={cn("names", className)} aria-label={`Pages of ${place.label}`}>
-      {place.pages.map(({ to, label, tab }) => (
-        <Link key={to} to={to} ref={to === pathname ? open : undefined} aria-current={to === pathname ? "page" : undefined}>{tab ?? label}{!!counts[to] && <small> {counts[to]}</small>}{to in LISTS && <ListCount of={to} />}</Link>
-      ))}
+      {place.pages.map(({ to, label, tab }) => {
+        const current = to === pathname || (to !== "/" && pathname.startsWith(to + "/"));
+        return (
+          <Link key={to} to={to} ref={current ? open : undefined}
+            aria-current={current ? (to === pathname ? "page" : "true") : undefined}>
+            <ChapterLabel page={to} />
+            <span>{tab ?? label}</span>
+            {!!counts[to] && <small> {counts[to]}</small>}
+            {to in LISTS && <ListCount of={to} />}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -220,15 +257,20 @@ export function DataSource({ counts = true }: { counts?: boolean }) {
 /** What More opens on a phone: every page by its place, and what stands in the head elsewhere. */
 function AllPages({ onClose }: { onClose: () => void }) {
   const { pathname } = useLocation();
+  const dark = useDarkMode();
   return (
     <div className="all" onClick={(e) => (e.target as Element).closest("a") && onClose()}>
+      <label className="theme-row">
+        <Moon aria-hidden="true" /> Dark mode
+        <input className="switch" type="checkbox" role="switch" checked={dark} onChange={e => setDarkMode(e.target.checked)} />
+      </label>
       <nav aria-label="All pages">
         {PLACES.map((place) => (
           <section key={place.label}>
             <h2>{place.label}</h2>
             <ul>
               {place.pages.map(({ to, label }) => (
-                <li key={to}><Link to={to} aria-current={to === pathname ? "page" : undefined}>{label}</Link></li>
+                <li key={to}><Link to={to} aria-current={to === pathname ? "page" : undefined}><ChapterLabel page={to} />{label}</Link></li>
               ))}
             </ul>
           </section>
@@ -240,31 +282,14 @@ function AllPages({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** What a page hangs up between the head and the signs: its city. The element with `data-track` in it becomes the head's thin track when it gets there. */
-export function Hero({ children }: { children: ReactNode }) {
-  const frame = useFrame();
-  if (!frame) return children;
-  return frame.hero && createPortal(children, frame.hero);
-}
-
-/**
- * A page: its title, one line about it, buttons, then the content. The page's name among those of its place is its title;
- * a page below a page (one project, one session) has a title of its own and a way back.
- * A page with a city has it in its picture, so it gives none here.
- * `fill` runs the content down to the window's edge, and `fixed` gives it exactly the window's height for pages that scroll inside themselves.
- */
+/** Every page owns its heading and controls, including narrow and nested views.
+ * Fixed pages reserve the remaining paper for their own scrollable panes. */
 export function Page({ title, subtitle, actions, back, children, fill, fixed }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { to: string; label: string }; children: ReactNode; fill?: boolean; fixed?: boolean }) {
-  const frame = useFrame();
   return (
     <div className={cn("page", fill && "fill", fixed && "fill exact")}>
-      {frame?.named ? (
-        <>
-          <h1 className="sr-only">{title}</h1>
-          {actions && (frame.acts === undefined ? <div className="acts">{actions}</div> : frame.acts && createPortal(actions, frame.acts))}
-          {subtitle && <div className="about">{subtitle}</div>}
-        </>
-      ) : title && (
+      {title && (
         <header className="head">
+          <span className="chapter-ribbon" aria-hidden="true"><BookOpen /></span>
           <h1 title={typeof title === "string" && title.length > 40 ? title : undefined}>{title}</h1>
           {back && <span className="flex items-center gap-1"><ChevronLeft className="!w-3.5" /><Link to={back.to} className="link">{back.label}</Link></span>}
           {subtitle && <div className="sub">{subtitle}</div>}
@@ -283,42 +308,25 @@ export default function Layout({ children, status }: { children: ReactNode; stat
   const phone = isPhone(size);
   const [opened, setMenu] = useState(false);
   const menu = opened && phone;
-  const city = phone ? pathname === "/" : CITY.includes(pathname);
-  const named = !city && !!placeOf(pathname)?.pages.some((p) => p.to === pathname);
-
+  const place = placeOf(pathname);
+  const showTabs = pathname !== "/" && place && place.pages.length > 1;
   useDailyCount();
 
   const app = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const shown = useRef(pathname);
-  const [hero, setHero] = useState<HTMLElement | null>(null);
-  const [acts, setActs] = useState<HTMLElement | null>(null);
-  const frame = useMemo(() => ({ hero: city ? hero : null, named, acts: phone ? undefined : acts }), [city, hero, named, phone, acts]);
-
-  // The city scrolls away with the page. Its track is the head's from the moment it gets there.
-  const [docked, setDocked] = useState(false);
-  const rail = railOf(size);
-  const dock = useCallback(() => {
-    const track = hero?.querySelector("[data-track]");
-    setDocked(!!track && !!app.current && track.getBoundingClientRect().top - app.current.getBoundingClientRect().top <= rail);
-  }, [hero, rail]);
   useEffect(() => {
     setMenu(false);
     main.current?.scrollTo(0, 0);
     app.current?.scrollTo(0, 0);
-    setDocked(false);
     // What led here can be gone with the page it was on. A screen reader goes on at the new one.
     if (shown.current !== pathname && document.activeElement === document.body) main.current?.focus({ preventScroll: true });
     shown.current = pathname;
   }, [pathname]);
 
-  // More takes the picture away, and with it what says where the track is.
-  useEffect(() => {
-    if (menu) app.current?.scrollTo(0, 0);
-    dock();
-  }, [dock, menu]);
   useEffect(() => {
     if (!menu) return;
+    app.current?.scrollTo(0, 0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.querySelector(".overlay")) return;
       setMenu(false);
@@ -328,24 +336,20 @@ export default function Layout({ children, status }: { children: ReactNode; stat
     return () => removeEventListener("keydown", onKey);
   }, [menu]);
 
+  const places = <Signs phone={phone} menu={menu} onMenu={() => setMenu(!menu)} />;
   return (
-    <FrameContext.Provider value={frame}>
-      <div ref={app} className={cn("app", city && "city-page", pathname === "/" && "home", city && docked && !menu && "docked", menu && "menu-open")} style={{ "--k": cityScale(size) } as CSSProperties} onScroll={city ? dock : undefined}>
-        <Head phone={phone} size={size} status={status} />
-        <div className="hero" ref={setHero} />
-        <Signs phone={phone} menu={menu} onMenu={() => setMenu(!menu)} />
-        {named && !menu && (
-          <div className="tabs">
-            <PlacePages />
-            {!phone && <div className="acts" ref={setActs} />}
-          </div>
-        )}
+    <>
+      <div ref={app} className={cn("app journal-frame", pathname === "/" && "home", menu && "menu-open")}
+        style={{ "--k": cityScale(size) } as CSSProperties}>
+        <Head phone={phone} status={status} navigation={phone ? undefined : places} />
+        {phone && places}
+        {showTabs && !menu && <div className="tabs"><PlacePages /></div>}
         {menu && <AllPages onClose={() => setMenu(false)} />}
         <main ref={main} tabIndex={-1}>{children}</main>
       </div>
       <Toaster />
       <Rundown />
       <JobsPanel />
-    </FrameContext.Provider>
+    </>
   );
 }

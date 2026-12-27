@@ -51,7 +51,7 @@ export default function ProjectDetail() {
   const size = useWindowSize();
   const phone = isPhone(size);
   const now = useNow().getTime();
-  // The session that is pointed at, in the building or in the list: both mark it.
+  // The same session is marked in the index and in the list.
   const [over, setOver] = useState<string | null>(null);
   // What Project memory and Private knowledge open stands below both columns.
   const [panels, setPanels] = useState<HTMLElement | null>(null);
@@ -119,12 +119,13 @@ export default function ProjectDetail() {
       {shown && (
         <div className="project-page">
           <ProjectHouse
+            name={project?.name}
             sessions={sessions}
             now={now}
             over={over}
             onOver={setOver}
-            {...(phone ? { width: size.width - 2 * marginOf(size), per: 16, high: 300 }
-              : { width: size.width < 1180 ? 280 : 368, per: size.width < 1180 ? 6 : 8, onPick: (id) => navigate(sessionHref(sessions.find((s) => s.id === id)!, projectId)) })}
+            {...(phone ? { width: size.width - 2 * marginOf(size), per: 12, high: 200 }
+              : { width: size.width < 1180 ? 280 : 368, per: size.width < 1180 ? 9 : 11, high: 410, onPick: (id) => navigate(sessionHref(sessions.find((s) => s.id === id)!, projectId)) })}
           />
           <div className="project-text">
             {!project && (
@@ -206,8 +207,9 @@ const SessionRow = memo(function SessionRow({ s, i, projectId, name, started, li
   const branch = [s.gitBranch, s.hasSubagents && "with subagents"].filter(Boolean).join(", ");
   const prompt = s.title && s.firstPrompt !== s.title && s.firstPrompt;
   return (
-    // The newest one has the same frame here as in the building.
-    <tr className={cn(i === 0 && "newest", over && "over")} onPointerEnter={() => onOver(s.id)} onPointerLeave={() => onOver(null)}>
+    // Keyboard focus and mouse hover point to the same page in the index.
+    <tr className={cn(i === 0 && "newest", over && "over")} onPointerEnter={() => onOver(s.id)} onPointerLeave={() => onOver(null)}
+      onFocus={() => onOver(s.id)} onBlur={() => onOver(null)}>
       <td className="pane"><SessionWindow i={i} lit={lit} first={i === 0} />{lit && <span className="sr-only">Yes</span>}</td>
       <td className="wrap-anywhere">
         {/* Two lines: a long name takes both, under a short one stands how it began. */}

@@ -32,11 +32,32 @@ export const ROADMAP: RoadmapProject[] = [
     tagline: "Personal AI workspace for missions, knowledge, and agent work",
     phases: [
       {
+        name: "Phase 32: Journal chapters",
+        note: "Cartridge Journal across all eight places",
+        items: [
+          s("Patchrook", "Check GitHub review activity and AI calls on the desktop. Open the dashboard to inspect a review or manage the watcher."),
+          s("Dark mode", "Switch between ivory and dark pages in the desktop header, in More on a phone or in General settings. Each device remembers its own choice."),
+          s("Chapter navigation", "Illustrated tabs group related pages. Page actions sit beside the title, and More opens the full index on a phone."),
+          s("Workspace pages", "The calendar, project map, sessions, notes and settings share the journal’s paper and bookmarks."),
+          s("Visual summaries", "Cartridges show project activity and highlight scores. The calendar timeline, goal steps and usage charts keep their own scales."),
+        ],
+      },
+      {
+        name: "Phase 31: Cartridge Journal",
+        note: "Today on desktop and phone",
+        items: [
+          s("Project shelf", "Choose a cartridge to see your last session. Each label counts sessions from the last seven days."),
+          s("Project journal", "See where you stopped, open the source and check off mission steps. Start a draft checklist when the project has no open mission."),
+          s("Reading view", "Fold the shelf into tabs. With focus in the journal, press R to switch views or the arrow keys to change projects."),
+          s("Compact navigation", "The eight places and Ask Cipher share the desktop header."),
+        ],
+      },
+      {
         name: "Phase 30: Night city",
         note: "Every page, on desktop and phone",
         items: [
-          s("Projects as buildings", "Today shows your projects as a street at night. One lit window is one session in the last 7 days."),
-          s("The day as a train line", "Meetings are platforms and the train is now. On the desktop the line runs along the top of every page."),
+          s("Projects as buildings", "The map shows your projects as a street at night. One lit window is one session in the last 7 days."),
+          s("The day as a train line", "Meetings are platforms and the train is now."),
           s("Eight places", "Every page has its place on one row of signs. The pages of a place stand side by side below it."),
           s("One field for everything", "Press Ctrl+K to ask Cipher or to jump to a page, a project or a file."),
           s("A tower for every day", "Usage shows the tokens of the last 28 days as a street and the weeks as a skyline."),
