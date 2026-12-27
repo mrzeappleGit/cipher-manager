@@ -10,6 +10,7 @@ New since 0.3.0-beta.1:
 - Meetings at the same time have separate lines in the calendar.
 - The desktop app can show a summary of pull request reviews from a Patchrook dashboard on your own Tailscale network. It is off until you enter an address.
 - The Android source can copy a calendar feed into the phone's own calendar app. It needs cipherManager's calendar exporter, which is not part of this source.
+- Updated Rust packages with known weaknesses, among them the ones for encrypted connections, JSON and the built-in SQLite.
 
 ## Installation and limitations
 

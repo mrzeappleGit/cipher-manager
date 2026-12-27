@@ -4,7 +4,7 @@
 
 These checks ran on a local build of the released source. GitHub builds the published installer, and its hash is in `SHA256SUMS.txt`.
 
-- `npm run check`: passed (957 frontend tests, 6 source-export tests, 301 Rust library tests and 2 server tests). 24 Rust tests that need live services or tools were not run. npm audit reported no known vulnerabilities.
+- `npm run check`: passed (957 frontend tests, 6 source-export tests, 301 Rust library tests and 2 server tests). 24 Rust tests that need live services or tools were not run. npm audit reported no known vulnerabilities. The Rust packages were compared with the OSV database: the known weaknesses that remain (glib, quick-xml 0.39, tao, zbus) affect Linux only.
 - The tests of the usage monitor, the Even G2 app (6) and the Android app (28) passed. Nothing was tested on a phone or on glasses.
 - Isolated packaged-server smoke: passed on the build PC and against the installed copy in Windows Sandbox.
 - Windows Sandbox build 26100, without a network: installed 0.3.0-beta.1, upgraded to this version, installed it once more, opened 17 pages of the desktop app without script errors, and uninstalled. Sample settings survived the upgrade and the uninstall, and all programs were removed.
